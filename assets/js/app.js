@@ -166,7 +166,7 @@
   async function openTransactionModal(){
     try{
       if(!accounts.length){toast("Tambahkan rekening terlebih dahulu.");navigate("accounts");return;}
-      $("#txAccount").innerHTML=accounts.map(a=>'<option value="'+a.id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
+      $("#txAccount").innerHTML=accounts.map(a=>'<option value="'+a.account_id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
       await loadCategories();$("#txDate").value=today;$("#txAmount").value="";$("#txDescription").value="";
       $("#modalBackdrop").hidden=false;
     }catch(e){toast("Tidak dapat membuka form: "+e.message);}
@@ -175,8 +175,8 @@
   async function saveTransaction(e){
     e.preventDefault();const button=$("#saveTransaction");button.disabled=true;button.textContent="Menyimpan…";
     try{
-      const account=accounts.find(a=>a.id===$("#txAccount").value);if(!account)throw new Error("Rekening tidak ditemukan.");
-      const payload={household_id:householdId,account_id:account.id,category_id:$("#txCategory").value||null,transaction_type:$('input[name="txType"]:checked').value,amount:Number($("#txAmount").value),description:$("#txDescription").value.trim()||null,transaction_date:$("#txDate").value,created_by:currentUser.id};
+      const account=accounts.find(a=>a.account_id===$("#txAccount").value);if(!account)throw new Error("Rekening tidak ditemukan di daftar rekening yang dapat diakses. Muat ulang halaman lalu coba lagi.");
+      const payload={household_id:householdId,account_id:account.account_id,category_id:$("#txCategory").value||null,transaction_type:$('input[name="txType"]:checked').value,amount:Number($("#txAmount").value),description:$("#txDescription").value.trim()||null,transaction_date:$("#txDate").value,created_by:currentUser.id};
       const {error}=await db.from("transactions").insert(payload);if(error)throw error;
       closeTransactionModal();await Promise.all([loadAccounts(),loadTransactions()]);navigate(currentView);toast("Transaksi berhasil disimpan.");
     }catch(err){toast("Gagal menyimpan: "+err.message);}
