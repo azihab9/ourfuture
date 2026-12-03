@@ -559,3 +559,22 @@ body[data-view] .btn:active{transform:scale(.97)}
 .home-installment-list .installment-history .data-table{min-width:440px}
 .home-installment-list .installment-history .data-table th,
 .home-installment-list .installment-history .data-table td{padding:10px 9px;font-size:10px}
+
+/* Mobile logout: always visible in the top action area */
+.mobile-logout{display:none}
+@media(max-width:720px){
+ .top-actions{display:flex;align-items:center;gap:7px}
+ .mobile-logout{
+   display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:4px;
+   min-height:38px;padding:0 10px;border:1px solid rgba(52,59,102,.12);
+   border-radius:999px;background:rgba(255,253,249,.82);color:#343b66;
+   box-shadow:0 4px 14px rgba(52,59,102,.08);font-size:11px;font-weight:800
+ }
+ .mobile-logout span{font-size:16px;line-height:1}
+ .mobile-logout small{font-size:9px;font-weight:800}
+}
+@media(max-width:390px){
+ .top-actions{gap:5px}
+ .mobile-logout{min-height:35px;padding:0 8px}
+ .mobile-logout small{font-size:8px}
+}
