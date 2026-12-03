@@ -3,7 +3,7 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview";
+  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null;
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
@@ -94,9 +94,9 @@
     $("#pageContent").innerHTML='<div class="welcome"><div><div class="kicker">YOUR FINANCIAL SPACE</div><h1>Good things are built <span style="color:#78965a">together.</span></h1><p>Selangkah demi selangkah, menuju rencana yang kalian impikan.</p></div><button class="btn btn-dark" id="overviewAdd">＋ Add transaction</button></div><div class="metric-grid"><article class="metric highlight"><span class="metric-label">Saldo yang dapat kamu akses</span><strong>'+money(total)+'</strong><small>Gabungan akun yang terlihat olehmu</small></article><article class="metric"><span class="metric-label">Total pemasukan tercatat</span><strong>'+money(income)+'</strong><small>30 transaksi terakhir</small></article><article class="metric"><span class="metric-label">Total pengeluaran tercatat</span><strong>'+money(expense)+'</strong><small>30 transaksi terakhir</small></article><article class="metric"><span class="metric-label">Rekening aktif</span><strong>'+accounts.length+'</strong><small>Privat dan bersama</small></article></div><div class="content-grid"><section class="panel"><div class="panel-head"><div><h2>Accounts</h2><div class="panel-sub">Rekening yang dapat kamu akses</div></div><button class="text-link" id="allAccounts">Lihat semua ↗</button></div><div class="account-list">'+accountHtml+'</div></section><section class="panel"><div class="panel-head"><div><h2>Recent transactions</h2><div class="panel-sub">Aktivitas keuangan terbaru</div></div><button class="text-link" id="allTransactions">Semua ↗</button></div>'+transactionRows(transactions.slice(0,5))+'</section></div>';
     $("#overviewAdd").onclick=openTransactionModal;$("#allAccounts").onclick=()=>navigate("accounts");$("#allTransactions").onclick=()=>navigate("transactions");
   }
-  function transactionRows(rows){
+  function transactionRows(rows,withActions=false){
     if(!rows.length)return '<div class="empty-state"><div><div class="empty-icon">↕</div>Belum ada transaksi.<br>Catat pemasukan atau pengeluaran pertamamu.</div></div>';
-    return '<div class="transaction-list">'+rows.map(t=>'<div class="transaction-row"><div class="transaction-symbol '+(t.transaction_type==="expense"?"expense":"")+'">'+(t.transaction_type==="income"?"↙":"↗")+'</div><div class="transaction-details"><b>'+esc(t.description|| (t.transaction_type==="income"?"Pemasukan":"Pengeluaran"))+'</b><small>'+esc(t.accounts?.account_name||"Rekening")+' · '+esc(t.transaction_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount '+(t.transaction_type==="income"?"positive":"negative")+'">'+(t.transaction_type==="income"?"+":"−")+money(t.amount)+'</div></div>').join("")+'</div>';
+    return '<div class="transaction-list">'+rows.map(t=>'<div class="transaction-row"><div class="transaction-symbol '+(t.transaction_type==="expense"?"expense":"")+'">'+(t.transaction_type==="income"?"↙":"↗")+'</div><div class="transaction-details"><b>'+esc(t.description|| (t.transaction_type==="income"?"Pemasukan":"Pengeluaran"))+'</b><small>'+esc(t.accounts?.account_name||"Rekening")+' · '+esc(t.transaction_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount '+(t.transaction_type==="income"?"positive":"negative")+'">'+(t.transaction_type==="income"?"+":"−")+money(t.amount)+'</div>'+(withActions&&t.created_by===currentUser.id?'<div class="row-actions"><button class="text-link" data-edit-transaction="'+t.id+'">Edit</button><button class="text-link danger-link" data-delete-transaction="'+t.id+'">Hapus</button></div>':'')+'</div>').join("")+'</div>';
   }
   function renderAccounts(){
     const rows=accounts.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>REKENING</th><th>BANK / WALLET</th><th>VISIBILITAS</th><th>SALDO</th></tr></thead><tbody>'+accounts.map(a=>'<tr><td><b>'+esc(a.account_name)+'</b></td><td>'+esc(a.bank_name)+'</td><td><span class="pill">'+(a.visibility==="shared"?"Bersama":"Pribadi")+'</span></td><td><b>'+money(a.current_balance)+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state"><div><div class="empty-icon">▤</div>Belum ada rekening terdaftar.<br>Tambahkan rekening pertama untuk memulai.</div></div>';
@@ -164,16 +164,35 @@
     finally{button.disabled=false;button.textContent="Simpan rekening";}
   }
   function renderTransactions(){
-    $("#pageContent").innerHTML='<div class="kicker">EVERY MOVE MATTERS</div><h1 class="section-title">Transactions</h1><p class="section-desc">Catatan pemasukan dan pengeluaran dari rekening yang dapat kamu akses.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transaksi</h2><div class="panel-sub">30 transaksi terbaru</div></div><button class="btn btn-dark btn-small" id="txAdd">＋ Tambah</button></div>'+transactionRows(transactions)+'</section>';
+    $("#pageContent").innerHTML='<div class="kicker">EVERY MOVE MATTERS</div><h1 class="section-title">Transactions</h1><p class="section-desc">Catatan pemasukan dan pengeluaran dari rekening yang dapat kamu akses.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transaksi</h2><div class="panel-sub">30 transaksi terbaru</div></div><button class="btn btn-dark btn-small" id="txAdd">＋ Tambah</button></div>'+transactionRows(transactions,true)+'</section>';
     $("#txAdd").onclick=openTransactionModal;
+    $("#pageContent").querySelectorAll("[data-edit-transaction]").forEach(b=>b.onclick=()=>editTransaction(b.dataset.editTransaction));
+    $("#pageContent").querySelectorAll("[data-delete-transaction]").forEach(b=>b.onclick=()=>deleteTransaction(b.dataset.deleteTransaction));
   }
   function renderTransfers(){
     const accountName=id=>{const a=accounts.find(x=>x.account_id===id);return a? a.account_name : "Rekening pribadi";};
-    const rows=transfers.length?'<div class="transaction-list">'+transfers.map(t=>'<div class="transaction-row"><div class="transaction-symbol">⇄</div><div class="transaction-details"><b>'+esc(t.description||"Transfer antar-rekening")+'</b><small>'+esc(accountName(t.from_account_id))+' → '+esc(accountName(t.to_account_id))+' · '+esc(t.transfer_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount">'+money(t.amount)+'</div></div>').join("")+'</div>':'<div class="empty-state"><div><div class="empty-icon">⇄</div>Belum ada transfer.<br>Catat pemindahan uang antar-rekening di sini.</div></div>';
+    const rows=transfers.length?'<div class="transaction-list">'+transfers.map(t=>'<div class="transaction-row"><div class="transaction-symbol">⇄</div><div class="transaction-details"><b>'+esc(t.description||"Transfer antar-rekening")+'</b><small>'+esc(accountName(t.from_account_id))+' → '+esc(accountName(t.to_account_id))+' · '+esc(t.transfer_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount">'+money(t.amount)+'</div>'+(t.created_by===currentUser.id?'<div class="row-actions"><button class="text-link" data-edit-transfer="'+t.id+'">Edit</button><button class="text-link danger-link" data-delete-transfer="'+t.id+'">Hapus</button></div>':'')+'</div>').join("")+'</div>':'<div class="empty-state"><div><div class="empty-icon">⇄</div>Belum ada transfer.<br>Catat pemindahan uang antar-rekening di sini.</div></div>';
     $("#pageContent").innerHTML='<div class="kicker">MOVE MONEY, NOT EXPENSES</div><h1 class="section-title">Transfers</h1><p class="section-desc">Pindahkan saldo antar-rekening tanpa dihitung sebagai pemasukan atau pengeluaran.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transfer</h2><div class="panel-sub">50 transfer terbaru</div></div><button class="btn btn-dark btn-small" id="transferAdd">＋ Transfer</button></div>'+rows+'</section>';
     $("#transferAdd").onclick=openTransferModal;
+    $("#pageContent").querySelectorAll("[data-edit-transfer]").forEach(b=>b.onclick=()=>editTransfer(b.dataset.editTransfer));
+    $("#pageContent").querySelectorAll("[data-delete-transfer]").forEach(b=>b.onclick=()=>deleteTransfer(b.dataset.deleteTransfer));
+  }
+  async function editTransfer(id){
+    const t=transfers.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
+    const opts=accounts.map(a=>'<option value="'+a.account_id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
+    $("#transferFrom").innerHTML=opts;$("#transferTo").innerHTML=opts;$("#transferFrom").value=t.from_account_id;$("#transferTo").value=t.to_account_id;
+    $("#transferAmount").value=t.amount;$("#transferDescription").value=t.description||"";$("#transferDate").value=t.transfer_date;
+    editingTransferId=id;$("#transferModalTitle").textContent="Edit transfer";$("#saveTransfer").textContent="Simpan perubahan";$("#transferModalBackdrop").hidden=false;
+  }
+  async function deleteTransfer(id){
+    const t=transfers.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
+    if(!confirm("Hapus transfer ini? Saldo kedua rekening akan dihitung ulang."))return;
+    const {error}=await db.from("transfers").delete().eq("id",id);
+    if(error){toast("Gagal menghapus transfer: "+error.message);return;}
+    await Promise.all([loadAccounts(),loadTransfers()]);navigate("transfers");toast("Transfer dihapus.");
   }
   function openTransferModal(){
+    editingTransferId=null;$("#transferModalTitle").textContent="Transfer antar-rekening";$("#saveTransfer").textContent="Simpan transfer";
     if(accounts.length<2){toast("Minimal perlu dua rekening yang dapat kamu akses.");return;}
     const options=accounts.map(a=>'<option value="'+a.account_id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
     $("#transferFrom").innerHTML=options;$("#transferTo").innerHTML=options;
@@ -181,7 +200,7 @@
     $("#transferAmount").value="";$("#transferDescription").value="";$("#transferDate").value=today;
     $("#transferModalBackdrop").hidden=false;
   }
-  function closeTransferModal(){$("#transferModalBackdrop").hidden=true;}
+  function closeTransferModal(){$("#transferModalBackdrop").hidden=true;editingTransferId=null;$("#transferModalTitle").textContent="Transfer antar-rekening";$("#saveTransfer").textContent="Simpan transfer";}
   async function saveTransfer(e){
     e.preventDefault();const button=$("#saveTransfer");button.disabled=true;button.textContent="Memproses…";
     try{
@@ -189,7 +208,8 @@
       if(!from||!to||from===to)throw new Error("Pilih dua rekening yang berbeda.");
       if(!Number.isFinite(amount)||amount<=0)throw new Error("Nominal transfer harus lebih dari nol.");
       const payload={household_id:householdId,from_account_id:from,to_account_id:to,amount,description:$("#transferDescription").value.trim()||null,transfer_date:$("#transferDate").value,created_by:currentUser.id};
-      const {error}=await db.from("transfers").insert(payload);if(error)throw error;
+      const result=editingTransferId?await db.from("transfers").update({household_id:payload.household_id,from_account_id:payload.from_account_id,to_account_id:payload.to_account_id,amount:payload.amount,description:payload.description,transfer_date:payload.transfer_date}).eq("id",editingTransferId).eq("created_by",currentUser.id):await db.from("transfers").insert(payload);
+      if(result.error)throw result.error;
       closeTransferModal();await Promise.all([loadAccounts(),loadTransfers()]);navigate("transfers");toast("Transfer berhasil disimpan.");
     }catch(err){toast("Gagal menyimpan transfer: "+err.message);}
     finally{button.disabled=false;button.textContent="Simpan transfer";}
@@ -202,6 +222,21 @@
     if(error){console.warn(error);return;}
     $("#txCategory").innerHTML='<option value="">Tanpa kategori</option>'+(data||[]).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("");
   }
+  async function editTransaction(id){
+    const t=transactions.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
+    editingTransactionId=id;$("#txAccount").innerHTML=accounts.map(a=>'<option value="'+a.account_id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
+    document.querySelector('input[name="txType"][value="'+t.transaction_type+'"]').checked=true;await loadCategories();
+    $("#txAccount").value=t.account_id;$("#txAmount").value=t.amount;$("#txCategory").value=t.category_id||"";
+    $("#txDate").value=t.transaction_date;$("#txDescription").value=t.description||"";
+    $("#modalTitle").textContent="Edit transaction";$("#saveTransaction").textContent="Simpan perubahan";$("#modalBackdrop").hidden=false;
+  }
+  async function deleteTransaction(id){
+    const t=transactions.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
+    if(!confirm("Hapus transaksi ini? Saldo rekening akan dihitung ulang."))return;
+    const {error}=await db.from("transactions").delete().eq("id",id);
+    if(error){toast("Gagal menghapus transaksi: "+error.message);return;}
+    await Promise.all([loadAccounts(),loadTransactions()]);navigate(currentView);toast("Transaksi dihapus.");
+  }
   async function openTransactionModal(){
     try{
       if(!accounts.length){toast("Tambahkan rekening terlebih dahulu.");navigate("accounts");return;}
@@ -210,13 +245,14 @@
       $("#modalBackdrop").hidden=false;
     }catch(e){toast("Tidak dapat membuka form: "+e.message);}
   }
-  function closeTransactionModal(){$("#modalBackdrop").hidden=true;}
+  function closeTransactionModal(){$("#modalBackdrop").hidden=true;editingTransactionId=null;$("#modalTitle").textContent="Add transaction";$("#saveTransaction").textContent="Simpan transaksi";}
   async function saveTransaction(e){
     e.preventDefault();const button=$("#saveTransaction");button.disabled=true;button.textContent="Menyimpan…";
     try{
       const account=accounts.find(a=>a.account_id===$("#txAccount").value);if(!account)throw new Error("Rekening tidak ditemukan di daftar rekening yang dapat diakses. Muat ulang halaman lalu coba lagi.");
       const payload={household_id:householdId,account_id:account.account_id,category_id:$("#txCategory").value||null,transaction_type:$('input[name="txType"]:checked').value,amount:Number($("#txAmount").value),description:$("#txDescription").value.trim()||null,transaction_date:$("#txDate").value,created_by:currentUser.id};
-      const {error}=await db.from("transactions").insert(payload);if(error)throw error;
+      const result=editingTransactionId?await db.from("transactions").update({household_id:payload.household_id,account_id:payload.account_id,category_id:payload.category_id,transaction_type:payload.transaction_type,amount:payload.amount,description:payload.description,transaction_date:payload.transaction_date}).eq("id",editingTransactionId).eq("created_by",currentUser.id):await db.from("transactions").insert(payload);
+      if(result.error)throw result.error;
       closeTransactionModal();await Promise.all([loadAccounts(),loadTransactions()]);navigate(currentView);toast("Transaksi berhasil disimpan.");
     }catch(err){toast("Gagal menyimpan: "+err.message);}
     finally{button.disabled=false;button.textContent="Simpan transaksi";}
