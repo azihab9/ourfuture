@@ -1,3 +1,11 @@
+-- Ensure the payment fields and principal validation are present on existing installations.
+alter table public.home_installment_payments
+  add column if not exists installment_amount numeric(16,2) not null default 0;
+alter table public.home_installment_payments
+  drop constraint if exists home_installment_payments_amount_check;
+alter table public.home_installment_payments
+  add constraint home_installment_payments_amount_check check (amount >= 0);
+
 -- Atomic KPR payment recording.
 -- This keeps payment history, remaining principal, and paid tenor in sync.
 create or replace function public.record_home_installment_payment(
