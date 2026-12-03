@@ -3,7 +3,7 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], currentView = "overview";
+  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], memberNames = {}, currentView = "overview";
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
@@ -52,7 +52,7 @@
       const {data,error}=await db.from("household_members").select("household_id,role").eq("user_id",user.id).limit(1).maybeSingle();
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
-      await Promise.all([loadAccounts(),loadTransactions()]);
+      await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames()]);
       navigate("overview");
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Belum dapat memuat workspace</h2><p class="muted">'+esc(err.message)+'</p><p class="muted">Periksa apakah workspace dan keanggotaan sudah dibuat, serta kebijakan RLS aktif.</p></div>';}
   }
@@ -64,8 +64,13 @@
     if(error)throw error;accounts=data||[];
   }
   async function loadTransactions(){
-    const {data,error}=await db.from("transactions").select("id,account_id,transaction_type,amount,description,transaction_date,created_at,accounts(account_name,bank_name)").eq("household_id",householdId).order("transaction_date",{ascending:false}).limit(30);
+    const {data,error}=await db.from("transactions").select("id,account_id,transaction_type,amount,description,transaction_date,created_at,created_by,accounts(account_name,bank_name)").eq("household_id",householdId).order("transaction_date",{ascending:false}).limit(30);
     if(error)throw error;transactions=data||[];
+  }
+  async function loadMemberNames(){
+    const {data,error}=await db.from("household_members").select("user_id,display_name").eq("household_id",householdId);
+    if(error)throw error;
+    memberNames=Object.fromEntries((data||[]).map(m=>[m.user_id,m.display_name||"Anggota"]));
   }
   function navigate(view){
     currentView=view;$("#sidebar").classList.remove("open");
@@ -84,7 +89,7 @@
   }
   function transactionRows(rows){
     if(!rows.length)return '<div class="empty-state"><div><div class="empty-icon">↕</div>Belum ada transaksi.<br>Catat pemasukan atau pengeluaran pertamamu.</div></div>';
-    return '<div class="transaction-list">'+rows.map(t=>'<div class="transaction-row"><div class="transaction-symbol '+(t.transaction_type==="expense"?"expense":"")+'">'+(t.transaction_type==="income"?"↙":"↗")+'</div><div class="transaction-details"><b>'+esc(t.description|| (t.transaction_type==="income"?"Pemasukan":"Pengeluaran"))+'</b><small>'+esc(t.accounts?.account_name||"Rekening")+' · '+esc(t.transaction_date)+'</small></div><div class="transaction-amount '+(t.transaction_type==="income"?"positive":"negative")+'">'+(t.transaction_type==="income"?"+":"−")+money(t.amount)+'</div></div>').join("")+'</div>';
+    return '<div class="transaction-list">'+rows.map(t=>'<div class="transaction-row"><div class="transaction-symbol '+(t.transaction_type==="expense"?"expense":"")+'">'+(t.transaction_type==="income"?"↙":"↗")+'</div><div class="transaction-details"><b>'+esc(t.description|| (t.transaction_type==="income"?"Pemasukan":"Pengeluaran"))+'</b><small>'+esc(t.accounts?.account_name||"Rekening")+' · '+esc(t.transaction_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount '+(t.transaction_type==="income"?"positive":"negative")+'">'+(t.transaction_type==="income"?"+":"−")+money(t.amount)+'</div></div>').join("")+'</div>';
   }
   function renderAccounts(){
     const rows=accounts.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>REKENING</th><th>BANK / WALLET</th><th>VISIBILITAS</th><th>SALDO</th></tr></thead><tbody>'+accounts.map(a=>'<tr><td><b>'+esc(a.account_name)+'</b></td><td>'+esc(a.bank_name)+'</td><td><span class="pill">'+(a.visibility==="shared"?"Bersama":"Pribadi")+'</span></td><td><b>'+money(a.current_balance)+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state"><div><div class="empty-icon">▤</div>Belum ada rekening terdaftar.<br>Tambahkan rekening pertama untuk memulai.</div></div>';
