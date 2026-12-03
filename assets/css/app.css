@@ -462,3 +462,28 @@ body[data-view] .btn:active{transform:scale(.97)}
  .privacy-note{margin-bottom:10px;padding:11px 12px}
  .profile-row{padding-top:12px}
 }
+
+
+/* Mobile dock — horizontally scrollable when the menu count grows */
+@media(max-width:720px){
+ .sidebar .nav{
+   width:calc(100% - 24px);max-width:560px;
+   justify-content:flex-start;gap:5px;
+   overflow-x:auto;overflow-y:hidden;
+   scrollbar-width:none;-webkit-overflow-scrolling:touch;
+   overscroll-behavior-x:contain;scroll-snap-type:x proximity;
+   padding:8px 9px;
+ }
+ .sidebar .nav::-webkit-scrollbar{display:none}
+ .sidebar .nav-item{
+   flex:0 0 68px;min-width:68px;
+   min-height:52px;padding:7px 3px;
+   font-size:8px;gap:5px;scroll-snap-align:center;
+ }
+ .sidebar .nav-item span{font-size:18px}
+}
+@media(max-width:390px){
+ .sidebar .nav{width:calc(100% - 18px);gap:3px;padding:7px 7px}
+ .sidebar .nav-item{flex-basis:62px;min-width:62px;font-size:7px;min-height:49px}
+ .sidebar .nav-item span{font-size:17px}
+}
