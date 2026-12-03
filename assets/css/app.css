@@ -282,3 +282,37 @@ body[data-view] .btn:active{transform:scale(.97)}
  .section-title{font-size:23px}
  .section-desc{font-size:10px;margin-bottom:16px}
 }
+
+
+/* Wedding fund — progress cards and compact in-page forms */
+.goal-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.goal-heading .section-desc{margin-bottom:0}
+.goal-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.goal-summary>div{padding:17px 19px;border:1px solid rgba(255,255,255,.85);border-radius:22px;background:rgba(255,253,249,.66);backdrop-filter:blur(18px);box-shadow:var(--glass-shadow)}
+.goal-summary span,.goal-summary strong{display:block}
+.goal-summary span{font-size:10px;color:#817d86;margin-bottom:8px}
+.goal-summary strong{font:700 19px "Space Grotesk",sans-serif;color:#343b66}
+.goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.goal-card{padding:22px;border:1px solid rgba(255,255,255,.88);border-radius:25px;background:rgba(255,253,249,.72);backdrop-filter:blur(20px);box-shadow:var(--glass-shadow);min-width:0}
+.goal-card-top{display:flex;justify-content:space-between;gap:12px}
+.goal-card h2{font:700 20px "Playfair Display",serif;margin:7px 0}
+.goal-card-top p{font-size:10px;color:#8d8790;margin:0}
+.goal-status{font-size:9px;color:#557f65;background:#e9f1e7;padding:6px 9px;border-radius:99px;height:max-content}
+.goal-numbers{display:flex;align-items:baseline;gap:7px;margin:22px 0 10px;flex-wrap:wrap}
+.goal-numbers strong{font:700 23px "Space Grotesk",sans-serif;color:#343b66}
+.goal-numbers span{font-size:10px;color:#8d8790}
+.goal-progress{height:9px;border-radius:99px;background:#ece7e5;overflow:hidden}
+.goal-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f2b59b,#a9b6d6)}
+.goal-foot{display:flex;justify-content:space-between;gap:10px;margin:8px 0 17px;font-size:9px;color:#8d8790}
+.goal-history{border-top:1px solid #eee6e0;margin-top:16px;padding-top:12px;display:grid;gap:9px}
+.goal-history>div{display:flex;justify-content:space-between;gap:10px;font-size:10px}
+.goal-history small{display:block;color:#a29aa0;font-size:9px;margin-top:3px}
+.goal-history b{white-space:nowrap;color:#343b66}
+.goal-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px;margin:0 0 18px;border:1px solid rgba(255,255,255,.9);border-radius:22px;background:rgba(255,253,249,.78);box-shadow:var(--glass-shadow)}
+.goal-form[hidden]{display:none}
+.goal-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#625d69}
+.goal-form input,.goal-form select{width:100%;min-width:0;border:1px solid #e9dfd4;border-radius:12px;padding:11px 12px;background:rgba(255,255,255,.8);color:#343b66;font:inherit}
+.goal-form button{align-self:end}
+.goal-empty{grid-column:1/-1;display:grid;justify-items:center;text-align:center;padding:34px}
+.goal-empty p{font-size:11px;color:#8d8790}
+@media(max-width:720px){.goal-heading{align-items:flex-start}.goal-summary{gap:8px}.goal-summary>div{padding:13px 11px;border-radius:17px}.goal-summary strong{font-size:14px}.goal-summary span{font-size:9px}.goal-grid{grid-template-columns:1fr}.goal-card{padding:18px;border-radius:21px}.goal-form{grid-template-columns:1fr;padding:15px}.goal-heading .btn{white-space:nowrap}}
