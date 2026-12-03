@@ -95,11 +95,17 @@
     memberNames=Object.fromEntries((data||[]).map(m=>[m.user_id,m.display_name||"Anggota"]));
   }
   function navigate(view){
-    currentView=view;document.body.dataset.view=view;$("#sidebar").classList.remove("open");
+    currentView=view;$("#sidebar").classList.remove("open");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-    const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
-    $("#pageLabel").textContent=titles[view]||"Overview";
-    if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
+    const paint=()=>{
+      document.body.dataset.view=view;
+      const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
+      $("#pageLabel").textContent=titles[view]||"Overview";
+      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
+    };
+    if(document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      document.startViewTransition(paint);
+    }else paint();
   }
   function renderOverview(){
     const total = accounts.reduce((s,a)=>s+Number(a.current_balance||0),0);
