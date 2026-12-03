@@ -3,13 +3,25 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null;
+  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null, confirmResolver = null;
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
   const toast = message => { const el=$("#toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2800); };
   const esc = value => String(value??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+
+  function confirmAction(title,message,confirmText="Ya, Hapus"){
+    $("#confirmTitle").textContent=title;
+    $("#confirmMessage").textContent=message;
+    $("#confirmAccept").textContent=confirmText;
+    $("#confirmModalBackdrop").hidden=false;
+    return new Promise(resolve=>{confirmResolver=resolve;});
+  }
+  function resolveConfirm(value){
+    $("#confirmModalBackdrop").hidden=true;
+    if(confirmResolver){confirmResolver(value);confirmResolver=null;}
+  }
   function configReady(){
     const c=window.OURFUTURE_CONFIG;
     return c && c.SUPABASE_URL.startsWith("https://") && !c.SUPABASE_URL.includes("YOUR_") && c.SUPABASE_ANON_KEY && !c.SUPABASE_ANON_KEY.includes("YOUR_");
@@ -26,6 +38,9 @@
     $("#transferForm").addEventListener("submit",saveTransfer);
     $("#transferModalClose").addEventListener("click",closeTransferModal);
     $("#transferModalBackdrop").addEventListener("click",e=>{if(e.target.id==="transferModalBackdrop")closeTransferModal();});
+    $("#confirmCancel").addEventListener("click",()=>resolveConfirm(false));
+    $("#confirmAccept").addEventListener("click",()=>resolveConfirm(true));
+    $("#confirmModalBackdrop").addEventListener("click",e=>{if(e.target.id==="confirmModalBackdrop")resolveConfirm(false);});
     $("#accountForm").addEventListener("submit",saveAccount);
     $("#accountModalClose").addEventListener("click",closeAccountModal);
     $("#accountModalBackdrop").addEventListener("click",e=>{if(e.target.id==="accountModalBackdrop")closeAccountModal();});
@@ -186,7 +201,7 @@
   }
   async function deleteTransfer(id){
     const t=transfers.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
-    if(!confirm("Hapus transfer ini? Saldo kedua rekening akan dihitung ulang."))return;
+    if(!await confirmAction("Hapus transfer?","Transfer ini akan dihapus permanen dan saldo kedua rekening akan dihitung ulang."))return;
     const {error}=await db.from("transfers").delete().eq("id",id);
     if(error){toast("Gagal menghapus transfer: "+error.message);return;}
     await Promise.all([loadAccounts(),loadTransfers()]);navigate("transfers");toast("Transfer dihapus.");
@@ -232,7 +247,7 @@
   }
   async function deleteTransaction(id){
     const t=transactions.find(x=>x.id===id);if(!t||t.created_by!==currentUser.id)return;
-    if(!confirm("Hapus transaksi ini? Saldo rekening akan dihitung ulang."))return;
+    if(!await confirmAction("Hapus transaksi?","Transaksi ini akan dihapus permanen dan saldo rekening akan dihitung ulang."))return;
     const {error}=await db.from("transactions").delete().eq("id",id);
     if(error){toast("Gagal menghapus transaksi: "+error.message);return;}
     await Promise.all([loadAccounts(),loadTransactions()]);navigate(currentView);toast("Transaksi dihapus.");
