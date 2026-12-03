@@ -221,3 +221,42 @@ body[data-view="home"]{
   body[data-view="goals"]{background-image:linear-gradient(rgba(248,239,242,.82),rgba(248,239,242,.89)),url("https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80")}
   body[data-view="home"]{background-image:linear-gradient(rgba(243,240,232,.8),rgba(243,240,232,.88)),url("https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80")}
 }
+
+
+/* Smooth, restrained motion across section changes and glass surfaces */
+#pageContent{animation:ofContentIn .48s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ofContentIn{
+  from{opacity:0;transform:translate3d(0,12px,0);filter:blur(5px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+.metric,.panel,.loading-panel,.account-row,.transaction-row,.nav-item,.btn,.date-pill{
+  transition:transform .32s cubic-bezier(.2,.75,.25,1),box-shadow .32s ease,background-color .32s ease,border-color .32s ease,opacity .32s ease;
+}
+.metric{animation:ofCardIn .55s cubic-bezier(.2,.75,.25,1) both}
+.metric:nth-child(2){animation-delay:.045s}
+.metric:nth-child(3){animation-delay:.09s}
+.metric:nth-child(4){animation-delay:.135s}
+.content-grid>.panel{animation:ofCardIn .58s cubic-bezier(.2,.75,.25,1) both}
+.content-grid>.panel:nth-child(2){animation-delay:.08s}
+@keyframes ofCardIn{
+  from{opacity:0;transform:translateY(15px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+body[data-view] .topbar{transition:background .5s ease,box-shadow .5s ease,border-color .5s ease}
+body[data-view] .sidebar .nav-item{transition:background .28s ease,color .28s ease,box-shadow .28s ease,transform .28s ease}
+body[data-view] .sidebar .nav-item:active{transform:scale(.94)}
+body[data-view] .btn:active{transform:scale(.97)}
+@supports (view-transition-name: root){
+  ::view-transition-old(root){animation:ofViewOut .18s ease both}
+  ::view-transition-new(root){animation:ofViewIn .42s cubic-bezier(.2,.75,.25,1) both}
+}
+@keyframes ofViewOut{to{opacity:0;filter:blur(3px)}}
+@keyframes ofViewIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(max-width:720px){
+  #pageContent{animation-duration:.38s}
+  .metric{animation-duration:.42s}
+  .content-grid>.panel{animation-duration:.45s}
+}
