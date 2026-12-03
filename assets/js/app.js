@@ -73,7 +73,7 @@
       // Both household members can access the full workspace; Wedding Fund totals are personalized below.
       isHomeOnlyUser=false;
       await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers(),loadGoals()]);
-      const allowedViews=["overview","accounts","transactions","transfers","goals","home","reports","budget"];
+      const allowedViews=["overview","accounts","transactions","transfers","goals","home","reports","budget","networth"];
       const savedView=location.hash.replace(/^#/,"");
       navigate(allowedViews.includes(savedView)?savedView:"overview");
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Belum dapat memuat workspace</h2><p class="muted">'+esc(err.message)+'</p><p class="muted">Periksa apakah workspace dan keanggotaan sudah dibuat, serta kebijakan RLS aktif.</p></div>';}
@@ -105,7 +105,7 @@
       document.body.dataset.view=view;
       const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
       $("#pageLabel").textContent=titles[view]||"Overview";
-      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();else if(view==="budget")renderMonthlyBudget();
+      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();else if(view==="budget")renderMonthlyBudget();else if(view==="networth")renderNetWorth();
     };
     if(location.hash!=="#"+view)history.replaceState(null,"","#"+view);
     if(document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
@@ -386,6 +386,33 @@
         toast("Anggaran berhasil disimpan.");renderMonthlyBudget(month);
       };
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Anggaran belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p><p class="section-desc">Pastikan tabel monthly_budgets dan kebijakan aksesnya sudah dibuat di Supabase.</p></div>';}
+  }
+
+  async function renderNetWorth(){
+    $("#pageContent").innerHTML='<div class="kicker">THE BIGGER PICTURE</div><h1 class="section-title">Net Worth</h1><p class="section-desc">Menghitung aset yang tercatat dikurangi kewajiban yang kalian masukkan.</p><div class="report-loading panel">Menghitung kondisi keuangan…</div>';
+    try{
+      const gold=await loadGoldAsset();
+      const goldValue=Number(gold.grams||0)*Number(gold.buyback_price_per_gram||0);
+      const accountTotal=accounts.reduce((sum,a)=>sum+Number(a.current_balance||0),0);
+      const assets=accountTotal+goldValue;
+      const {data:debts,error}=await db.from("financial_liabilities").select("id,name,amount,visibility,created_by,updated_at").eq("household_id",householdId).order("updated_at",{ascending:false});
+      if(error)throw error;
+      const liabilities=debts||[],debtTotal=liabilities.reduce((sum,d)=>sum+Number(d.amount||0),0),net=assets-debtTotal;
+      const liabilityRows=liabilities.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>KEWAJIBAN</th><th>AKSES</th><th>SISA KEWAJIBAN</th><th></th></tr></thead><tbody>'+liabilities.map(d=>'<tr><td><b>'+esc(d.name)+'</b></td><td><span class="pill">'+(d.visibility==="shared"?"Bersama":"Pribadi")+'</span></td><td><b>'+money(d.amount)+'</b></td><td>'+(d.created_by===currentUser.id?'<button class="text-link danger-link" data-delete-liability="'+d.id+'">Hapus</button>':'')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state"><div>Belum ada kewajiban yang dicatat.</div></div>';
+      $("#pageContent").innerHTML='<div class="kicker">THE BIGGER PICTURE</div><div class="report-heading"><div><h1 class="section-title">Net Worth</h1><p class="section-desc">Estimasi kekayaan bersih berdasarkan aset dan kewajiban yang tercatat.</p></div></div><div class="report-cards"><article class="report-card income-card"><span>Total aset terlihat</span><strong>'+money(assets)+'</strong><small>Rekening yang dapat diakses + emas</small></article><article class="report-card expense-card"><span>Total kewajiban</span><strong>'+money(debtTotal)+'</strong><small>'+liabilities.length+' catatan kewajiban</small></article><article class="report-card net-card"><span>Net worth</span><strong>'+money(net)+'</strong><small>Aset dikurangi kewajiban</small></article></div><section class="panel"><div class="panel-head"><div><h2>Rincian aset</h2><div class="panel-sub">Aset pribadi hanya dihitung untuk akun yang bisa diakses oleh pengguna yang sedang login</div></div></div><div class="compare-row"><span>Saldo rekening</span><b>'+money(accountTotal)+'</b></div><div class="compare-row"><span>Emas Tring · '+Number(gold.grams||0).toLocaleString("id-ID",{minimumFractionDigits:4,maximumFractionDigits:4})+' gr</span><b>'+money(goldValue)+'</b></div><p class="panel-sub">Nilai emas memakai harga buyback terakhir yang disimpan. Pastikan harga diperbarui saat berubah.</p></section><section class="panel"><div class="panel-head"><div><h2>Kewajiban / utang</h2><div class="panel-sub">Catat sisa pokok utang, bukan total cicilan masa depan</div></div></div><form id="liabilityForm" class="budget-form"><label>Nama kewajiban<input name="name" maxlength="100" placeholder="Contoh: Sisa KPR" required></label><label>Sisa kewajiban (Rp)<input name="amount" type="number" min="1" step="1" required></label><label>Akses<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">＋ Tambah</button></form>'+liabilityRows+'</section>';
+      $("#liabilityForm").onsubmit=async e=>{
+        e.preventDefault();const fd=new FormData(e.currentTarget),amount=Number(fd.get("amount")),name=String(fd.get("name")).trim(),visibility=String(fd.get("visibility"));
+        if(!name||!Number.isFinite(amount)||amount<=0){toast("Nama dan nominal kewajiban harus valid.");return;}
+        const {error}=await db.from("financial_liabilities").insert({household_id:householdId,name,amount,visibility,owner_user_id:visibility==="private"?currentUser.id:null,created_by:currentUser.id});
+        if(error){toast("Gagal menambahkan kewajiban: "+error.message);return;}
+        toast("Kewajiban berhasil dicatat.");renderNetWorth();
+      };
+      document.querySelectorAll("[data-delete-liability]").forEach(btn=>btn.onclick=async()=>{
+        if(!await confirmAction("Hapus kewajiban?","Catatan ini akan dihapus dari perhitungan Net Worth."))return;
+        const {error}=await db.from("financial_liabilities").delete().eq("id",btn.dataset.deleteLiability).eq("created_by",currentUser.id);
+        if(error){toast("Gagal menghapus: "+error.message);return;}renderNetWorth();toast("Kewajiban dihapus.");
+      });
+    }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Net Worth belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p></div>';}
   }
   function renderHome(){ $("#pageContent").innerHTML='<div class="kicker">A PLACE TO CALL HOME</div><h1 class="section-title">Home installment</h1><p class="section-desc">Pantau riwayat pembayaran cicilan rumah.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">⌂</div>Belum ada catatan cicilan rumah.</div></div></section>'; }
   async function loadCategories(){
