@@ -3,7 +3,7 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], memberNames = {}, currentView = "overview";
+  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview";
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
@@ -23,6 +23,9 @@
     $("#modalClose").addEventListener("click",closeTransactionModal);
     $("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeTransactionModal();});
     $("#transactionForm").addEventListener("submit",saveTransaction);
+    $("#transferForm").addEventListener("submit",saveTransfer);
+    $("#transferModalClose").addEventListener("click",closeTransferModal);
+    $("#transferModalBackdrop").addEventListener("click",e=>{if(e.target.id==="transferModalBackdrop")closeTransferModal();});
     $("#accountForm").addEventListener("submit",saveAccount);
     $("#accountModalClose").addEventListener("click",closeAccountModal);
     $("#accountModalBackdrop").addEventListener("click",e=>{if(e.target.id==="accountModalBackdrop")closeAccountModal();});
@@ -52,7 +55,7 @@
       const {data,error}=await db.from("household_members").select("household_id,role").eq("user_id",user.id).limit(1).maybeSingle();
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
-      await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames()]);
+      await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers()]);
       navigate("overview");
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Belum dapat memuat workspace</h2><p class="muted">'+esc(err.message)+'</p><p class="muted">Periksa apakah workspace dan keanggotaan sudah dibuat, serta kebijakan RLS aktif.</p></div>';}
   }
@@ -67,6 +70,10 @@
     const {data,error}=await db.from("transactions").select("id,account_id,transaction_type,amount,description,transaction_date,created_at,created_by,accounts(account_name,bank_name)").eq("household_id",householdId).order("transaction_date",{ascending:false}).limit(30);
     if(error)throw error;transactions=data||[];
   }
+  async function loadTransfers(){
+    const {data,error}=await db.from("transfers").select("id,from_account_id,to_account_id,amount,description,transfer_date,created_by").eq("household_id",householdId).order("transfer_date",{ascending:false}).limit(50);
+    if(error)throw error;transfers=data||[];
+  }
   async function loadMemberNames(){
     const {data,error}=await db.from("household_members").select("user_id,display_name").eq("household_id",householdId);
     if(error)throw error;
@@ -75,9 +82,9 @@
   function navigate(view){
     currentView=view;$("#sidebar").classList.remove("open");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-    const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",goals:"Wedding fund",home:"Home installment"};
+    const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
     $("#pageLabel").textContent=titles[view]||"Overview";
-    if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
+    if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
   }
   function renderOverview(){
     const total = accounts.reduce((s,a)=>s+Number(a.current_balance||0),0);
@@ -159,6 +166,33 @@
   function renderTransactions(){
     $("#pageContent").innerHTML='<div class="kicker">EVERY MOVE MATTERS</div><h1 class="section-title">Transactions</h1><p class="section-desc">Catatan pemasukan dan pengeluaran dari rekening yang dapat kamu akses.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transaksi</h2><div class="panel-sub">30 transaksi terbaru</div></div><button class="btn btn-dark btn-small" id="txAdd">＋ Tambah</button></div>'+transactionRows(transactions)+'</section>';
     $("#txAdd").onclick=openTransactionModal;
+  }
+  function renderTransfers(){
+    const accountName=id=>{const a=accounts.find(x=>x.account_id===id);return a? a.account_name : "Rekening pribadi";};
+    const rows=transfers.length?'<div class="transaction-list">'+transfers.map(t=>'<div class="transaction-row"><div class="transaction-symbol">⇄</div><div class="transaction-details"><b>'+esc(t.description||"Transfer antar-rekening")+'</b><small>'+esc(accountName(t.from_account_id))+' → '+esc(accountName(t.to_account_id))+' · '+esc(t.transfer_date)+' · Dibuat oleh '+esc(memberNames[t.created_by]||"Anggota")+'</small></div><div class="transaction-amount">'+money(t.amount)+'</div></div>').join("")+'</div>':'<div class="empty-state"><div><div class="empty-icon">⇄</div>Belum ada transfer.<br>Catat pemindahan uang antar-rekening di sini.</div></div>';
+    $("#pageContent").innerHTML='<div class="kicker">MOVE MONEY, NOT EXPENSES</div><h1 class="section-title">Transfers</h1><p class="section-desc">Pindahkan saldo antar-rekening tanpa dihitung sebagai pemasukan atau pengeluaran.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transfer</h2><div class="panel-sub">50 transfer terbaru</div></div><button class="btn btn-dark btn-small" id="transferAdd">＋ Transfer</button></div>'+rows+'</section>';
+    $("#transferAdd").onclick=openTransferModal;
+  }
+  function openTransferModal(){
+    if(accounts.length<2){toast("Minimal perlu dua rekening yang dapat kamu akses.");return;}
+    const options=accounts.map(a=>'<option value="'+a.account_id+'">'+esc(a.account_name)+' · '+esc(a.bank_name)+'</option>').join("");
+    $("#transferFrom").innerHTML=options;$("#transferTo").innerHTML=options;
+    if(accounts.length>1)$("#transferTo").selectedIndex=1;
+    $("#transferAmount").value="";$("#transferDescription").value="";$("#transferDate").value=today;
+    $("#transferModalBackdrop").hidden=false;
+  }
+  function closeTransferModal(){$("#transferModalBackdrop").hidden=true;}
+  async function saveTransfer(e){
+    e.preventDefault();const button=$("#saveTransfer");button.disabled=true;button.textContent="Memproses…";
+    try{
+      const from=$("#transferFrom").value,to=$("#transferTo").value,amount=Number($("#transferAmount").value);
+      if(!from||!to||from===to)throw new Error("Pilih dua rekening yang berbeda.");
+      if(!Number.isFinite(amount)||amount<=0)throw new Error("Nominal transfer harus lebih dari nol.");
+      const payload={household_id:householdId,from_account_id:from,to_account_id:to,amount,description:$("#transferDescription").value.trim()||null,transfer_date:$("#transferDate").value,created_by:currentUser.id};
+      const {error}=await db.from("transfers").insert(payload);if(error)throw error;
+      closeTransferModal();await Promise.all([loadAccounts(),loadTransfers()]);navigate("transfers");toast("Transfer berhasil disimpan.");
+    }catch(err){toast("Gagal menyimpan transfer: "+err.message);}
+    finally{button.disabled=false;button.textContent="Simpan transfer";}
   }
   function renderGoals(){ $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Ruang untuk target dan kontribusi dana pernikahan kalian.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">✳</div>Target pernikahan belum dibuat.<br>Fitur pengaturan target akan segera diaktifkan.</div></div></section>'; }
   function renderHome(){ $("#pageContent").innerHTML='<div class="kicker">A PLACE TO CALL HOME</div><h1 class="section-title">Home installment</h1><p class="section-desc">Pantau riwayat pembayaran cicilan rumah.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">⌂</div>Belum ada catatan cicilan rumah.</div></div></section>'; }
