@@ -255,19 +255,18 @@
       if(!weddingAccount)throw new Error('Akun "Tabungan Bersama" tidak ditemukan pada daftar rekening yang dapat diakses. Periksa nama dan visibilitas akun di menu Accounts.');
       const sharedBalance=Number(weddingAccount.current_balance||0);
       const isAzizul=currentUser?.id==="e14d721d-6df5-488b-9e73-a449628153de";
-      const cimbAccounts=isAzizul?accounts.filter(a=>a.visibility==="private"&&String(a.bank_name||"").toLocaleLowerCase("id-ID").includes("cimb")):[];
+      const cimbAccounts=isAzizul?accounts.filter(a=>a.visibility==="private"&&(" "+String(a.account_name||"")+" "+String(a.bank_name||"")).toLocaleLowerCase("id-ID").includes("cimb")):[];
+      if(isAzizul&&!cimbAccounts.length)throw new Error('Rekening CIMB pribadi Azizul tidak ditemukan pada daftar Accounts. Pastikan rekening CIMB tercatat sebagai rekening pribadi dan nama bank atau rekening memuat kata "CIMB".');
       const cimbBalance=cimbAccounts.reduce((sum,a)=>sum+Number(a.current_balance||0),0);
       const weddingBalance=sharedBalance+cimbBalance;
-      const weddingSource=isAzizul&&cimbAccounts.length
-        ?'Tabungan Bersama + CIMB Azizul Hakim Batubara'
-        :'Tabungan Bersama';
+      const weddingSource=isAzizul?'Tabungan Bersama + CIMB Azizul Hakim Batubara':'Tabungan Bersama';
       const sharedGoals=goals.filter(g=>g.visibility==="shared");
       const cards=goals.map(g=>{
         const isShared=g.visibility==="shared",items=goalContributions.filter(x=>x.goal_id===g.id);
         const saved=isShared?weddingBalance:items.reduce((sum,x)=>sum+Number(x.amount||0),0),target=Number(g.target_amount||0),pct=target?Math.min(100,saved/target*100):0;
         const date=g.target_date?new Date(g.target_date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"Belum ditentukan";
         const history=isShared?'<small>Saldo mengikuti '+esc(weddingSource)+'.</small>':(items.length?items.slice(0,4).map(x=>'<div><span>'+esc(x.note||"Kontribusi tabungan")+' <small>'+esc(x.contribution_date)+'</small></span><b>'+money(x.amount)+'</b></div>').join(""):'<small>Belum ada kontribusi tercatat.</small>');
-        const action=isShared?'<span class="goal-source-label">Sumber: Tabungan Bersama</span>':'<button class="btn btn-dark btn-small goal-contribute" data-goal="'+g.id+'">＋ Tambah tabungan</button>';
+        const action=isShared?'<span class="goal-source-label">Sumber: '+esc(weddingSource)+'</span>':'<button class="btn btn-dark btn-small goal-contribute" data-goal="'+g.id+'">＋ Tambah tabungan</button>';
         return '<article class="goal-card"><div class="goal-card-top"><div><div class="kicker">'+(isShared?"TARGET BERSAMA":"TARGET PRIBADI")+'</div><h2>'+esc(g.name)+'</h2><p>Target '+esc(date)+'</p></div><span class="goal-status">'+(g.status==="completed"?"Tercapai":g.status==="paused"?"Ditunda":"Aktif")+'</span></div><div class="goal-numbers"><strong>'+money(saved)+'</strong><span>dari '+money(target)+'</span></div><div class="goal-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><div class="goal-foot"><span>'+pct.toFixed(1)+'% terkumpul</span><span>Sisa '+money(Math.max(0,target-saved))+'</span></div>'+action+'<div class="goal-history">'+history+'</div></article>';
       }).join("");
       const totalTarget=goals.reduce((sum,g)=>sum+Number(g.target_amount||0),0);
