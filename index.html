@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js?v=2"></script>
-  <script defer src="assets/js/app.js?v=3"></script>
+  <script defer src="assets/js/app.js?v=4"></script>
 </head>
 <body>
   <div id="authScreen" class="auth-screen">
@@ -80,6 +80,7 @@
         <label for="accountVisibility">Akses rekening</label><select id="accountVisibility" required><option value="private">Pribadi — hanya akun saya</option><option value="shared">Bersama — terlihat oleh anggota workspace</option></select>
         <label for="openingBalance">Saldo awal (Rp)</label><input id="openingBalance" type="number" min="0" step="1" value="0" required>
         <button class="btn btn-primary" type="submit" id="saveAccount">Simpan rekening</button>
+        <pre id="accountDiagnostic" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace;color:#9b3d2e;background:#fff1ed;border:1px solid #f0c8bd;border-radius:10px;padding:12px;margin-top:12px"></pre>
       </form>
     </section>
   </div>
