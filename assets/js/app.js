@@ -101,7 +101,7 @@
       document.body.dataset.view=view;
       const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
       $("#pageLabel").textContent=titles[view]||"Overview";
-      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();
+      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();else if(view==="budget")renderMonthlyBudget();
     };
     if(document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       document.startViewTransition(paint);
@@ -296,6 +296,41 @@
       $("#pageContent").innerHTML='<div class="kicker">YOUR MONEY, IN PERSPECTIVE</div><div class="report-heading"><div><h1 class="section-title">Monthly Report</h1><p class="section-desc">Ringkasan arus kas dan perbandingan dengan bulan sebelumnya.</p></div><label class="report-period">Pilih bulan<input id="reportMonth" type="month" value="'+month+'"></label></div><div class="report-cards"><article class="report-card income-card"><span>Total pemasukan</span><strong>'+money(income)+'</strong><small>Perubahan: '+delta(income,prevIncome)+' dari bulan lalu</small></article><article class="report-card expense-card"><span>Total pengeluaran</span><strong>'+money(expense)+'</strong><small>Perubahan: '+delta(expense,prevExpense)+' dari bulan lalu</small></article><article class="report-card net-card"><span>Selisih bersih</span><strong>'+money(net)+'</strong><small>Bulan lalu: '+money(prevNet)+'</small></article></div><section class="panel report-chart"><div class="panel-head"><div><h2>Aktivitas harian</h2><div class="panel-sub">'+esc(label)+' · '+current.length+' transaksi</div></div><div class="report-legend"><span><i class="legend-income"></i> Pemasukan</span><span><i class="legend-expense"></i> Pengeluaran</span></div></div>'+(bars?'<div class="report-bars-wrap">'+bars+'</div>':'<div class="empty-state">Belum ada transaksi pada bulan ini.</div>')+'</section><section class="panel report-compare"><div class="panel-head"><div><h2>Perbandingan bulanan</h2><div class="panel-sub">Dibandingkan dengan '+new Date(year,mon-2,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"})+'</div></div></div><div class="compare-row"><span>Pemasukan</span><b>'+money(income)+'</b><small>'+delta(income,prevIncome)+'</small><em>'+money(prevIncome)+'</em></div><div class="compare-row"><span>Pengeluaran</span><b>'+money(expense)+'</b><small>'+delta(expense,prevExpense)+'</small><em>'+money(prevExpense)+'</em></div><div class="compare-row"><span>Selisih bersih</span><b>'+money(net)+'</b><small>'+delta(net,prevNet)+'</small><em>'+money(prevNet)+'</em></div></section>';
       $("#reportMonth").onchange=e=>renderMonthlyReport(e.target.value);
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Laporan belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p></div>';}
+  }
+  async function renderMonthlyBudget(selectedMonth){
+    const month=selectedMonth||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}).slice(0,7);
+    const start=month+"-01",parts=month.split("-").map(Number),end=new Date(Date.UTC(parts[0],parts[1],1)).toISOString().slice(0,10);
+    $("#pageContent").innerHTML='<div class="kicker">SPEND WITH INTENTION</div><div class="report-heading"><div><h1 class="section-title">Monthly Budget</h1><p class="section-desc">Atur batas pengeluaran per kategori dan pantau pemakaiannya.</p></div><label class="report-period">Pilih bulan<input id="budgetMonth" type="month" value="'+month+'"></label></div><div class="report-loading panel">Memuat anggaran…</div>';
+    $("#budgetMonth").onchange=e=>renderMonthlyBudget(e.target.value);
+    try{
+      const [cats,budgets,tx]=await Promise.all([
+        db.from("categories").select("id,name").eq("household_id",householdId).eq("transaction_type","expense").order("name"),
+        db.from("monthly_budgets").select("id,category_id,budget_month,amount").eq("household_id",householdId).eq("budget_month",start),
+        db.from("transactions").select("category_id,amount").eq("household_id",householdId).eq("transaction_type","expense").gte("transaction_date",start).lt("transaction_date",end)
+      ]);
+      if(cats.error)throw cats.error;if(budgets.error)throw budgets.error;if(tx.error)throw tx.error;
+      const categories=cats.data||[],limits=budgets.data||[],spent=tx.data||[];
+      const used=categories.map(c=>({category:c,limit:limits.find(b=>b.category_id===c.id),spent:spent.filter(t=>t.category_id===c.id).reduce((n,t)=>n+Number(t.amount||0),0)}));
+      const totalBudget=used.reduce((n,x)=>n+Number(x.limit?.amount||0),0),totalSpent=used.reduce((n,x)=>n+x.spent,0),remaining=totalBudget-totalSpent;
+      const cards=used.map(x=>{
+        const cap=Number(x.limit?.amount||0),pct=cap?x.spent/cap*100:0,over=cap>0&&x.spent>cap;
+        return '<article class="budget-card"><div class="budget-card-head"><div><h2>'+esc(x.category.name)+'</h2><small>'+ (cap?('Anggaran '+money(cap)):'Belum ada anggaran')+'</small></div><button class="text-link budget-edit" data-category="'+x.category.id+'" data-name="'+esc(x.category.name)+'" data-amount="'+(cap||"")+'">'+(cap?"Ubah":"Atur")+'</button></div><div class="budget-amounts"><strong>'+money(x.spent)+'</strong><span>'+(cap?'dari '+money(cap):'sudah digunakan')+'</span></div><div class="budget-progress '+(over?'over':'')+'"><i style="width:'+Math.min(100,pct)+'%"></i></div><div class="budget-foot"><span>'+(cap?pct.toFixed(0)+'% terpakai':'Atur batas untuk memantau')+'</span><b class="'+(over?'over-text':'')+'">'+(cap?(over?'Melebihi '+money(x.spent-cap):'Sisa '+money(cap-x.spent)):'—')+'</b></div></article>';
+      }).join("");
+      $("#pageContent").innerHTML='<div class="kicker">SPEND WITH INTENTION</div><div class="report-heading"><div><h1 class="section-title">Monthly Budget</h1><p class="section-desc">Atur batas pengeluaran per kategori dan pantau pemakaiannya.</p></div><label class="report-period">Pilih bulan<input id="budgetMonth" type="month" value="'+month+'"></label></div><div class="budget-summary"><div><span>Total anggaran</span><strong>'+money(totalBudget)+'</strong></div><div><span>Total terpakai</span><strong>'+money(totalSpent)+'</strong></div><div><span>'+(remaining>=0?'Sisa anggaran':'Melebihi anggaran')+'</span><strong>'+money(Math.abs(remaining))+'</strong></div></div><form id="budgetForm" class="budget-form" hidden><input type="hidden" name="category_id"><label>Kategori<select name="category_id_display" disabled></select></label><label>Batas anggaran (Rp)<input name="amount" type="number" min="1" step="1" required></label><button class="btn btn-dark btn-small" type="submit">Simpan anggaran</button><button type="button" class="text-link" id="budgetCancel">Batal</button></form><div class="budget-grid">'+(cards||'<section class="panel goal-empty"><b>Belum ada kategori pengeluaran</b><p>Tambahkan kategori bertipe pengeluaran terlebih dahulu.</p></section>')+'</div>';
+      $("#budgetMonth").onchange=e=>renderMonthlyBudget(e.target.value);
+      document.querySelectorAll(".budget-edit").forEach(btn=>btn.onclick=()=>{
+        const form=$("#budgetForm");form.hidden=false;form.elements.category_id.value=btn.dataset.category;form.elements.category_id_display.innerHTML='<option>'+esc(btn.dataset.name)+'</option>';form.elements.amount.value=btn.dataset.amount||"";
+        form.scrollIntoView({behavior:"smooth",block:"center"});
+      });
+      $("#budgetCancel").onclick=()=>{$("#budgetForm").hidden=true;};
+      $("#budgetForm").onsubmit=async e=>{
+        e.preventDefault();const f=e.currentTarget,category_id=f.elements.category_id.value,amount=Number(f.elements.amount.value);
+        if(!Number.isFinite(amount)||amount<=0){toast("Nominal anggaran tidak valid.");return;}
+        const {error}=await db.from("monthly_budgets").upsert({household_id:householdId,category_id,budget_month:start,amount,created_by:currentUser.id},{onConflict:"household_id,category_id,budget_month"});
+        if(error){toast("Gagal menyimpan anggaran: "+error.message);return;}
+        toast("Anggaran berhasil disimpan.");renderMonthlyBudget(month);
+      };
+    }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Anggaran belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p><p class="section-desc">Pastikan tabel monthly_budgets dan kebijakan aksesnya sudah dibuat di Supabase.</p></div>';}
   }
   function renderHome(){ $("#pageContent").innerHTML='<div class="kicker">A PLACE TO CALL HOME</div><h1 class="section-title">Home installment</h1><p class="section-desc">Pantau riwayat pembayaran cicilan rumah.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">⌂</div>Belum ada catatan cicilan rumah.</div></div></section>'; }
   async function loadCategories(){
