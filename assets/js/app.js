@@ -99,6 +99,9 @@
   async function saveAccount(e){
     e.preventDefault();const button=$("#saveAccount");button.disabled=true;button.textContent="Menyimpan…";
     try{
+      const {data:authData,error:authError}=await db.auth.getUser();
+      if(authError)throw authError;
+      const authUser=authData.user;
       const visibility=$("#accountVisibility").value;
       const openingBalance=Number($("#openingBalance").value);
       if(!Number.isFinite(openingBalance)||openingBalance<0)throw new Error("Saldo awal tidak valid.");
@@ -114,7 +117,25 @@
       };
       if(!payload.account_name||!payload.bank_name)throw new Error("Nama rekening dan bank wajib diisi.");
       const {error}=await db.from("accounts").insert(payload);
-      if(error)throw error;
+      if(error){
+        const diagnostic=[
+          "GAGAL MENAMBAHKAN REKENING",
+          "Error: "+(error.message||"-"),
+          "Code: "+(error.code||"-"),
+          "Details: "+(error.details||"-"),
+          "Hint: "+(error.hint||"-"),
+          "Auth user ID: "+(authUser?.id||"NULL"),
+          "App user ID: "+(currentUser?.id||"NULL"),
+          "Household ID: "+(householdId||"NULL"),
+          "Visibility: "+visibility,
+          "Owner user ID payload: "+(payload.owner_user_id||"NULL"),
+          "ID user cocok: "+String(!!authUser&&authUser.id===currentUser?.id)
+        ].join("\\n");
+        console.error("OurFuture account insert diagnostic",diagnostic,error);
+        const panel=$("#accountDiagnostic");
+        if(panel){panel.hidden=false;panel.textContent=diagnostic;}
+        throw new Error((error.message||"Insert gagal")+" (detail diagnostik tampil di form).");
+      }
       closeAccountModal();await loadAccounts();navigate("accounts");toast("Rekening berhasil ditambahkan.");
     }catch(err){toast("Gagal menambahkan rekening: "+err.message);}
     finally{button.disabled=false;button.textContent="Simpan rekening";}
