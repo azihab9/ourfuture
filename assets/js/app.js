@@ -70,20 +70,8 @@
       const {data,error}=await db.from("household_members").select("household_id,role").eq("user_id",user.id).limit(1).maybeSingle();
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
-      // Rifka is a read-only Home Installment user; Azizul retains full workspace access.
-      isHomeOnlyUser=user.id==="381c403d-b0fc-45d9-969a-1d4b4eac7010";
-      if(isHomeOnlyUser){
-        document.querySelectorAll("[data-view]").forEach(button=>{
-          const allowed=button.dataset.view==="home";
-          button.hidden=!allowed;
-          button.classList.toggle("active",allowed);
-        });
-        $("#quickAdd").hidden=true;
-        $("#sidebar .side-label").hidden=true;
-        const privacyNote=$("#sidebar .privacy-note");if(privacyNote)privacyNote.hidden=true;
-        navigate("home");
-        return;
-      }
+      // Both household members can access the full workspace; Wedding Fund totals are personalized below.
+      isHomeOnlyUser=false;
       await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers(),loadGoals()]);
       const allowedViews=["overview","accounts","transactions","transfers","goals","home","reports","budget"];
       const savedView=location.hash.replace(/^#/,"");
@@ -111,7 +99,6 @@
     memberNames=Object.fromEntries((data||[]).map(m=>[m.user_id,m.display_name||"Anggota"]));
   }
   function navigate(view){
-    if(isHomeOnlyUser&&view!=="home"){view="home";}
     currentView=view;$("#sidebar").classList.remove("open");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     const paint=()=>{
@@ -264,23 +251,28 @@
   async function renderGoals(){
     $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Mengambil saldo otomatis dari akun Tabungan Bersama.</p><div class="report-loading panel">Memuat saldo Tabungan Bersama…</div>';
     try{
-      const {data:accountRows,error:accountError}=await db.from("account_balances").select("account_id,account_name,visibility,current_balance").eq("household_id",householdId).eq("visibility","shared");
-      if(accountError)throw accountError;
-      const weddingAccount=(accountRows||[]).find(a=>String(a.account_name||"").trim().toLocaleLowerCase("id-ID")==="tabungan bersama");
-      if(!weddingAccount)throw new Error('Akun "Tabungan Bersama" tidak ditemukan pada daftar rekening bersama. Rekening bersama yang terbaca: '+((accountRows||[]).map(a=>'"'+a.account_name+'"').join(", ")||"tidak ada")+'. Periksa nama dan visibilitas akun di menu Accounts.');
-      const weddingBalance=Number(weddingAccount.current_balance||0);
+      const weddingAccount=accounts.find(a=>a.visibility==="shared"&&String(a.account_name||"").trim().toLocaleLowerCase("id-ID")==="tabungan bersama");
+      if(!weddingAccount)throw new Error('Akun "Tabungan Bersama" tidak ditemukan pada daftar rekening yang dapat diakses. Periksa nama dan visibilitas akun di menu Accounts.');
+      const sharedBalance=Number(weddingAccount.current_balance||0);
+      const isAzizul=currentUser?.id==="e14d721d-6df5-488b-9e73-a449628153de";
+      const cimbAccounts=isAzizul?accounts.filter(a=>a.visibility==="private"&&String(a.bank_name||"").toLocaleLowerCase("id-ID").includes("cimb")):[];
+      const cimbBalance=cimbAccounts.reduce((sum,a)=>sum+Number(a.current_balance||0),0);
+      const weddingBalance=sharedBalance+cimbBalance;
+      const weddingSource=isAzizul&&cimbAccounts.length
+        ?'Tabungan Bersama + CIMB Azizul Hakim Batubara'
+        :'Tabungan Bersama';
       const sharedGoals=goals.filter(g=>g.visibility==="shared");
       const cards=goals.map(g=>{
         const isShared=g.visibility==="shared",items=goalContributions.filter(x=>x.goal_id===g.id);
         const saved=isShared?weddingBalance:items.reduce((sum,x)=>sum+Number(x.amount||0),0),target=Number(g.target_amount||0),pct=target?Math.min(100,saved/target*100):0;
         const date=g.target_date?new Date(g.target_date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"Belum ditentukan";
-        const history=isShared?'<small>Saldo tersinkron otomatis dari akun Tabungan Bersama. Catat pemasukan atau transfer ke akun tersebut untuk menambah dana wedding.</small>':(items.length?items.slice(0,4).map(x=>'<div><span>'+esc(x.note||"Kontribusi tabungan")+' <small>'+esc(x.contribution_date)+'</small></span><b>'+money(x.amount)+'</b></div>').join(""):'<small>Belum ada kontribusi tercatat.</small>');
+        const history=isShared?'<small>Saldo mengikuti '+esc(weddingSource)+'.</small>':(items.length?items.slice(0,4).map(x=>'<div><span>'+esc(x.note||"Kontribusi tabungan")+' <small>'+esc(x.contribution_date)+'</small></span><b>'+money(x.amount)+'</b></div>').join(""):'<small>Belum ada kontribusi tercatat.</small>');
         const action=isShared?'<span class="goal-source-label">Sumber: Tabungan Bersama</span>':'<button class="btn btn-dark btn-small goal-contribute" data-goal="'+g.id+'">＋ Tambah tabungan</button>';
         return '<article class="goal-card"><div class="goal-card-top"><div><div class="kicker">'+(isShared?"TARGET BERSAMA":"TARGET PRIBADI")+'</div><h2>'+esc(g.name)+'</h2><p>Target '+esc(date)+'</p></div><span class="goal-status">'+(g.status==="completed"?"Tercapai":g.status==="paused"?"Ditunda":"Aktif")+'</span></div><div class="goal-numbers"><strong>'+money(saved)+'</strong><span>dari '+money(target)+'</span></div><div class="goal-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><div class="goal-foot"><span>'+pct.toFixed(1)+'% terkumpul</span><span>Sisa '+money(Math.max(0,target-saved))+'</span></div>'+action+'<div class="goal-history">'+history+'</div></article>';
       }).join("");
       const totalTarget=goals.reduce((sum,g)=>sum+Number(g.target_amount||0),0);
       const totalSaved=sharedGoals.length?weddingBalance:goalContributions.reduce((sum,x)=>sum+Number(x.amount||0),0);
-      $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Saldo dana pernikahan tersinkron otomatis dari Tabungan Bersama.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><div class="goal-summary"><div><span>Total target</span><strong>'+money(totalTarget)+'</strong></div><div><span>Total terkumpul</span><strong>'+money(totalSaved)+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
+      $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Saldo dana pernikahan mengikuti '+esc(weddingSource)+'.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><div class="goal-summary"><div><span>Total target</span><strong>'+money(totalTarget)+'</strong></div><div><span>Total terkumpul</span><strong>'+money(totalSaved)+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
       $("#newGoalBtn").onclick=()=>{const f=$("#goalCreateForm");f.hidden=!f.hidden;};
       $("#goalCreateForm").onsubmit=saveGoalForm;
       const contributionForm=$("#goalContributionForm");
