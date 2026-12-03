@@ -249,30 +249,25 @@
       const date=g.target_date?new Date(g.target_date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"Belum ditentukan";
       return '<article class="goal-card"><div class="goal-card-top"><div><div class="kicker">'+(g.visibility==="shared"?"TARGET BERSAMA":"TARGET PRIBADI")+'</div><h2>'+esc(g.name)+'</h2><p>Target '+esc(date)+'</p></div><span class="goal-status">'+(g.status==="completed"?"Tercapai":g.status==="paused"?"Ditunda":"Aktif")+'</span></div><div class="goal-numbers"><strong>'+money(saved)+'</strong><span>dari '+money(target)+'</span></div><div class="goal-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><div class="goal-foot"><span>'+pct.toFixed(1)+'% terkumpul</span><span>Sisa '+money(Math.max(0,target-saved))+'</span></div><button class="btn btn-dark btn-small goal-contribute" data-goal="'+g.id+'">＋ Tambah tabungan</button><div class="goal-history">'+(items.length?items.slice(0,4).map(x=>'<div><span>'+esc(x.note||"Kontribusi tabungan")+' <small>'+esc(x.contribution_date)+'</small></span><b>'+money(x.amount)+'</b></div>').join(""):'<small>Belum ada kontribusi. Mulai catat tabungan pertama.</small>')+'</div></article>';
     }).join("");
-    $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Bangun dana impian bersama, satu kontribusi dalam satu waktu.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><div class="goal-summary"><div><span>Total target</span><strong>'+money(goals.reduce((s,g)=>s+Number(g.target_amount||0),0))+'</strong></div><div><span>Total terkumpul</span><strong>'+money(goalContributions.reduce((s,x)=>s+Number(x.amount||0),0))+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
-    $("#newGoalBtn").onclick=openGoalForm;
-    document.querySelectorAll(".goal-contribute").forEach(b=>b.onclick=()=>openContributionForm(b.dataset.goal));
+    $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Bangun dana impian bersama, satu kontribusi dalam satu waktu.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><form id="goalContributionForm" class="goal-form" hidden><input type="hidden" name="goal_id"><label>Nominal kontribusi (Rp)<input name="amount" type="number" min="1" step="1" required></label><label>Catatan<input name="note" maxlength="120"></label><label>Tanggal<input name="contribution_date" type="date" required></label><button class="btn btn-dark btn-small" type="submit">Simpan kontribusi</button></form><div class="goal-summary"><div><span>Total target</span><strong>'+money(goals.reduce((s,g)=>s+Number(g.target_amount||0),0))+'</strong></div><div><span>Total terkumpul</span><strong>'+money(goalContributions.reduce((s,x)=>s+Number(x.amount||0),0))+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
+    $("#newGoalBtn").onclick=()=>{const f=$("#goalCreateForm");f.hidden=!f.hidden;};
+    $("#goalCreateForm").onsubmit=saveGoalForm;
+    $("#goalContributionForm").onsubmit=saveContributionForm;
+    document.querySelectorAll(".goal-contribute").forEach(b=>b.onclick=()=>{const f=$("#goalContributionForm");f.elements.goal_id.value=b.dataset.goal;f.hidden=!f.hidden;});
   }
-  function openGoalForm(){
-    const name=prompt("Nama target tabungan:");
-    if(name===null)return;
-    const clean=name.trim();if(!clean){toast("Nama target wajib diisi.");return;}
-    const amount=Number(prompt("Nominal target (Rp):"));
+  async function saveGoalForm(e){
+    e.preventDefault();const f=e.currentTarget,fd=new FormData(f),visibility=fd.get("visibility"),amount=Number(fd.get("target_amount"));
     if(!Number.isFinite(amount)||amount<=0){toast("Nominal target tidak valid.");return;}
-    const date=prompt("Tanggal target (YYYY-MM-DD), boleh dikosongkan:")||null;
-    const visibility=confirm("Pilih OK untuk target BERSAMA, atau Cancel untuk target PRIBADI.")?"shared":"private";
-    createGoal({name:clean,target_amount:amount,target_date:date||null,visibility,owner_user_id:visibility==="private"?currentUser.id:null,status:"active"});
+    await createGoal({name:String(fd.get("name")).trim(),target_amount:amount,target_date:fd.get("target_date")||null,visibility,owner_user_id:visibility==="private"?currentUser.id:null,status:"active"});
   }
   async function createGoal(payload){
     try{const {error}=await db.from("financial_goals").insert({...payload,household_id:householdId,created_by:currentUser.id});if(error)throw error;await loadGoals();renderGoals();toast("Target tabungan berhasil dibuat.");}
     catch(err){toast("Gagal membuat target: "+err.message);}
   }
-  function openContributionForm(goalId){
-    const amount=Number(prompt("Nominal tabungan yang ditambahkan (Rp):"));
+  async function saveContributionForm(e){
+    e.preventDefault();const f=e.currentTarget,fd=new FormData(f),amount=Number(fd.get("amount"));
     if(!Number.isFinite(amount)||amount<=0){toast("Nominal kontribusi tidak valid.");return;}
-    const note=prompt("Catatan kontribusi (opsional):")||null;
-    const date=prompt("Tanggal kontribusi (YYYY-MM-DD):",today)||today;
-    createContribution({goal_id:goalId,amount,note,contribution_date:date,created_by:currentUser.id});
+    await createContribution({goal_id:fd.get("goal_id"),amount,note:String(fd.get("note")||"").trim()||null,contribution_date:fd.get("contribution_date"),created_by:currentUser.id});
   }
   async function createContribution(payload){
     try{const {error}=await db.from("goal_contributions").insert(payload);if(error)throw error;await loadGoals();renderGoals();toast("Kontribusi berhasil dicatat.");}
