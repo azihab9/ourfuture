@@ -11,7 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/app.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="assets/js/app.js?v=1"></script>
+  <script src="assets/js/config.js?v=2"></script>
+  <script defer src="assets/js/app.js?v=2"></script>
 </head>
 <body>
   <div id="authScreen" class="auth-screen">
@@ -29,7 +30,6 @@
     </div>
     <div class="auth-decoration"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="auth-note">Build a life<br>you both love.</div></div>
   </div>
-
   <div id="appShell" class="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <a class="brand sidebar-brand" href="#"><span class="brand-mark">of</span><span>ourfuture<span class="brand-dot">.</span></span></a>
@@ -46,20 +46,16 @@
         <div class="profile-row"><span class="avatar" id="avatar">O</span><div class="profile-meta"><b id="profileName">OurFuture member</b><small id="profileEmail">Signed in</small></div><button class="icon-btn" id="logoutButton" title="Keluar">↗</button></div>
       </div>
     </aside>
-
     <main class="main">
       <header class="topbar">
         <button class="mobile-menu icon-btn" id="mobileMenu" aria-label="Buka menu">☰</button>
         <div><div class="crumb">OURFUTURE <span>/</span> <b id="pageLabel">Overview</b></div><div class="top-greeting" id="greeting">Your financial space</div></div>
         <div class="top-actions"><span class="date-pill" id="todayLabel"></span><button class="btn btn-dark btn-small" id="quickAdd">＋ Add transaction</button></div>
       </header>
-      <section id="pageContent" class="page-content">
-        <div class="loading-panel">Menyiapkan ruang keuanganmu…</div>
-      </section>
+      <section id="pageContent" class="page-content"><div class="loading-panel">Menyiapkan ruang keuanganmu…</div></section>
       <footer class="footer">OURFUTURE <span>·</span> Small steps, shared dreams.</footer>
     </main>
   </div>
-
   <div class="modal-backdrop" id="modalBackdrop" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head"><div><div class="eyebrow">NEW ENTRY</div><h2 id="modalTitle">Add transaction</h2></div><button class="icon-btn" id="modalClose" aria-label="Tutup">×</button></div>
