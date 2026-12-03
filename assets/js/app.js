@@ -3,7 +3,7 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], goals = [], goalContributions = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null, confirmResolver = null;
+  let db = null, currentUser = null, householdId = null, isHomeOnlyUser = false, accounts = [], transactions = [], transfers = [], goals = [], goalContributions = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null, confirmResolver = null;
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
@@ -62,7 +62,7 @@
     finally{button.disabled=false;button.textContent="Masuk ke OurFuture";}
   }
   async function logout(){await db.auth.signOut();}
-  function showAuth(){currentUser=null;householdId=null;appShell.hidden=true;authScreen.hidden=false;}
+  function showAuth(){currentUser=null;householdId=null;isHomeOnlyUser=false;appShell.hidden=true;authScreen.hidden=false;}
   async function boot(user){
     currentUser=user;authScreen.hidden=true;appShell.hidden=false;
     $("#profileEmail").textContent=user.email||"Signed in";$("#profileName").textContent=user.user_metadata?.full_name||"OurFuture member";$("#avatar").textContent=(user.email||"O").slice(0,1).toUpperCase();
@@ -70,6 +70,20 @@
       const {data,error}=await db.from("household_members").select("household_id,role").eq("user_id",user.id).limit(1).maybeSingle();
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
+      // Rifka is a read-only Home Installment user; Azizul retains full workspace access.
+      isHomeOnlyUser=user.id==="381c403d-b0fc-45d9-969a-1d4b4eac7010";
+      if(isHomeOnlyUser){
+        document.querySelectorAll("[data-view]").forEach(button=>{
+          const allowed=button.dataset.view==="home";
+          button.hidden=!allowed;
+          button.classList.toggle("active",allowed);
+        });
+        $("#quickAdd").hidden=true;
+        $("#sidebar .side-label").hidden=true;
+        const privacyNote=$("#sidebar .privacy-note");if(privacyNote)privacyNote.hidden=true;
+        navigate("home");
+        return;
+      }
       await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers(),loadGoals()]);
       const allowedViews=["overview","accounts","transactions","transfers","goals","home","reports","budget"];
       const savedView=location.hash.replace(/^#/,"");
@@ -97,6 +111,7 @@
     memberNames=Object.fromEntries((data||[]).map(m=>[m.user_id,m.display_name||"Anggota"]));
   }
   function navigate(view){
+    if(isHomeOnlyUser&&view!=="home"){view="home";}
     currentView=view;$("#sidebar").classList.remove("open");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     const paint=()=>{
