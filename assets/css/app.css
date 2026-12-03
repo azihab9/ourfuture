@@ -316,3 +316,42 @@ body[data-view] .btn:active{transform:scale(.97)}
 .goal-empty{grid-column:1/-1;display:grid;justify-items:center;text-align:center;padding:34px}
 .goal-empty p{font-size:11px;color:#8d8790}
 @media(max-width:720px){.goal-heading{align-items:flex-start}.goal-summary{gap:8px}.goal-summary>div{padding:13px 11px;border-radius:17px}.goal-summary strong{font-size:14px}.goal-summary span{font-size:9px}.goal-grid{grid-template-columns:1fr}.goal-card{padding:18px;border-radius:21px}.goal-form{grid-template-columns:1fr;padding:15px}.goal-heading .btn{white-space:nowrap}}
+
+
+/* Wedding fund — wider desktop layout, stronger hierarchy and contrast */
+.goal-grid{grid-template-columns:minmax(0,1fr)}
+.goal-card{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  column-gap:34px;row-gap:0;padding:27px 30px;
+  background:rgba(255,253,249,.88);border-color:rgba(255,255,255,.96);
+  box-shadow:0 18px 48px rgba(52,59,102,.09);
+}
+.goal-card-top{grid-column:1/-1;padding-bottom:16px;border-bottom:1px solid rgba(52,59,102,.09)}
+.goal-card h2{font-size:23px;color:#292943}
+.goal-card-top p{font-size:11px;color:#716d78}
+.goal-status{background:#e7f0e5;color:#426d50;font-weight:700}
+.goal-numbers{grid-column:1;align-self:end;margin:22px 0 7px}
+.goal-numbers strong{font-size:29px;color:#30385f}
+.goal-numbers span{font-size:11px;color:#716d78}
+.goal-progress{grid-column:2;align-self:end;margin:0 0 7px;height:12px;background:#e8e3e0}
+.goal-progress span{background:linear-gradient(90deg,#e9a58d,#6674a5)}
+.goal-foot{grid-column:2;align-self:start;margin:2px 0 17px;color:#716d78;font-size:10px}
+.goal-card>.btn{grid-column:1;grid-row:auto;justify-self:start;min-width:180px}
+.goal-history{grid-column:1/-1;margin-top:19px;padding-top:15px}
+.goal-history>div{font-size:11px}
+.goal-history small{color:#77727d}
+.goal-history b{color:#30385f}
+.goal-summary>div{background:rgba(255,253,249,.84);border-color:rgba(255,255,255,.96)}
+.goal-summary span{color:#716d78}
+.goal-summary strong{color:#30385f}
+.goal-heading .section-desc{color:#716d78}
+.goal-heading .kicker{color:#a96555}
+@media(max-width:720px){
+ .goal-card{display:block;padding:19px;border-radius:21px}
+ .goal-card-top{padding-bottom:13px}
+ .goal-numbers{margin:20px 0 9px}
+ .goal-numbers strong{font-size:24px}
+ .goal-progress{margin:0 0 7px;height:10px}
+ .goal-foot{margin:7px 0 16px}
+ .goal-card>.btn{min-width:0}
+}
