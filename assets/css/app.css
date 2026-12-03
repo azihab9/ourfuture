@@ -560,22 +560,22 @@ body[data-view] .btn:active{transform:scale(.97)}
 .home-installment-list .installment-history .data-table th,
 .home-installment-list .installment-history .data-table td{padding:10px 9px;font-size:10px}
 
-/* Mobile logout — understated pill integrated with the topbar */
+/* Mobile logout — same visual weight as Add Transaction, in a restrained red */
 .mobile-logout{display:none}
 @media(max-width:720px){
  .top-actions{display:flex;align-items:center;gap:8px}
  .mobile-logout{
    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-   min-width:76px;height:38px;padding:0 16px;
-   border:1px solid rgba(52,59,102,.10);border-radius:14px;
-   background:rgba(255,255,255,.48);color:#777a83;
-   font-size:12px;font-weight:500;letter-spacing:0;
-   box-shadow:0 1px 4px rgba(52,59,102,.025);
-   transition:background .18s,border-color .18s
+   min-width:76px;height:38px;padding:0 14px;
+   border:1px solid #b94b4b;border-radius:4px;
+   background:#b94b4b;color:#fff8f5;
+   font-size:10px;font-weight:800;letter-spacing:0;
+   box-shadow:0 3px 10px rgba(150,45,45,.12);
+   transition:background .18s,border-color .18s,transform .18s
  }
- .mobile-logout:active{background:rgba(255,255,255,.78);border-color:rgba(52,59,102,.18)}
+ .mobile-logout:active{background:#9f3838;border-color:#9f3838;transform:translateY(1px)}
 }
 @media(max-width:390px){
  .top-actions{gap:6px}
- .mobile-logout{min-width:68px;height:36px;padding:0 13px;font-size:11px}
+ .mobile-logout{min-width:68px;height:36px;padding:0 11px;font-size:9px}
 }
