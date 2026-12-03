@@ -3,7 +3,7 @@
   const $ = (selector, root=document) => root.querySelector(selector);
   const money = value => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value)||0);
   const today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"});
-  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null, confirmResolver = null;
+  let db = null, currentUser = null, householdId = null, accounts = [], transactions = [], transfers = [], goals = [], goalContributions = [], memberNames = {}, currentView = "overview", editingTransactionId = null, editingTransferId = null, confirmResolver = null;
 
   const authScreen=$("#authScreen"), appShell=$("#appShell"), authMessage=$("#authMessage");
   const say = (message, error=false) => { authMessage.textContent=message; authMessage.style.color=error?"#ffb7a6":"#9bb2a3"; };
@@ -70,7 +70,7 @@
       const {data,error}=await db.from("household_members").select("household_id,role").eq("user_id",user.id).limit(1).maybeSingle();
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
-      await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers()]);
+      await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers(),loadGoals()]);
       navigate("overview");
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Belum dapat memuat workspace</h2><p class="muted">'+esc(err.message)+'</p><p class="muted">Periksa apakah workspace dan keanggotaan sudah dibuat, serta kebijakan RLS aktif.</p></div>';}
   }
@@ -235,7 +235,49 @@
     }catch(err){toast("Gagal menyimpan transfer: "+err.message);}
     finally{button.disabled=false;button.textContent="Simpan transfer";}
   }
-  function renderGoals(){ $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Ruang untuk target dan kontribusi dana pernikahan kalian.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">✳</div>Target pernikahan belum dibuat.<br>Fitur pengaturan target akan segera diaktifkan.</div></div></section>'; }
+  async function loadGoals(){
+    const {data,error}=await db.from("financial_goals").select("id,household_id,name,target_amount,target_date,visibility,owner_user_id,status,created_by,created_at").eq("household_id",householdId).order("created_at",{ascending:false});
+    if(error)throw error;goals=data||[];
+    const ids=goals.map(g=>g.id);
+    if(!ids.length){goalContributions=[];return;}
+    const result=await db.from("goal_contributions").select("id,goal_id,amount,contribution_date,note,created_by,created_at").in("goal_id",ids).order("contribution_date",{ascending:false});
+    if(result.error)throw result.error;goalContributions=result.data||[];
+  }
+  function renderGoals(){
+    const cards=goals.map(g=>{
+      const items=goalContributions.filter(x=>x.goal_id===g.id),saved=items.reduce((s,x)=>s+Number(x.amount||0),0),target=Number(g.target_amount||0),pct=target?Math.min(100,saved/target*100):0;
+      const date=g.target_date?new Date(g.target_date+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"Belum ditentukan";
+      return '<article class="goal-card"><div class="goal-card-top"><div><div class="kicker">'+(g.visibility==="shared"?"TARGET BERSAMA":"TARGET PRIBADI")+'</div><h2>'+esc(g.name)+'</h2><p>Target '+esc(date)+'</p></div><span class="goal-status">'+(g.status==="completed"?"Tercapai":g.status==="paused"?"Ditunda":"Aktif")+'</span></div><div class="goal-numbers"><strong>'+money(saved)+'</strong><span>dari '+money(target)+'</span></div><div class="goal-progress"><span style="width:'+pct.toFixed(1)+'%"></span></div><div class="goal-foot"><span>'+pct.toFixed(1)+'% terkumpul</span><span>Sisa '+money(Math.max(0,target-saved))+'</span></div><button class="btn btn-dark btn-small goal-contribute" data-goal="'+g.id+'">＋ Tambah tabungan</button><div class="goal-history">'+(items.length?items.slice(0,4).map(x=>'<div><span>'+esc(x.note||"Kontribusi tabungan")+' <small>'+esc(x.contribution_date)+'</small></span><b>'+money(x.amount)+'</b></div>').join(""):'<small>Belum ada kontribusi. Mulai catat tabungan pertama.</small>')+'</div></article>';
+    }).join("");
+    $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Bangun dana impian bersama, satu kontribusi dalam satu waktu.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><div class="goal-summary"><div><span>Total target</span><strong>'+money(goals.reduce((s,g)=>s+Number(g.target_amount||0),0))+'</strong></div><div><span>Total terkumpul</span><strong>'+money(goalContributions.reduce((s,x)=>s+Number(x.amount||0),0))+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
+    $("#newGoalBtn").onclick=openGoalForm;
+    document.querySelectorAll(".goal-contribute").forEach(b=>b.onclick=()=>openContributionForm(b.dataset.goal));
+  }
+  function openGoalForm(){
+    const name=prompt("Nama target tabungan:");
+    if(name===null)return;
+    const clean=name.trim();if(!clean){toast("Nama target wajib diisi.");return;}
+    const amount=Number(prompt("Nominal target (Rp):"));
+    if(!Number.isFinite(amount)||amount<=0){toast("Nominal target tidak valid.");return;}
+    const date=prompt("Tanggal target (YYYY-MM-DD), boleh dikosongkan:")||null;
+    const visibility=confirm("Pilih OK untuk target BERSAMA, atau Cancel untuk target PRIBADI.")?"shared":"private";
+    createGoal({name:clean,target_amount:amount,target_date:date||null,visibility,owner_user_id:visibility==="private"?currentUser.id:null,status:"active"});
+  }
+  async function createGoal(payload){
+    try{const {error}=await db.from("financial_goals").insert({...payload,household_id:householdId,created_by:currentUser.id});if(error)throw error;await loadGoals();renderGoals();toast("Target tabungan berhasil dibuat.");}
+    catch(err){toast("Gagal membuat target: "+err.message);}
+  }
+  function openContributionForm(goalId){
+    const amount=Number(prompt("Nominal tabungan yang ditambahkan (Rp):"));
+    if(!Number.isFinite(amount)||amount<=0){toast("Nominal kontribusi tidak valid.");return;}
+    const note=prompt("Catatan kontribusi (opsional):")||null;
+    const date=prompt("Tanggal kontribusi (YYYY-MM-DD):",today)||today;
+    createContribution({goal_id:goalId,amount,note,contribution_date:date,created_by:currentUser.id});
+  }
+  async function createContribution(payload){
+    try{const {error}=await db.from("goal_contributions").insert(payload);if(error)throw error;await loadGoals();renderGoals();toast("Kontribusi berhasil dicatat.");}
+    catch(err){toast("Gagal mencatat kontribusi: "+err.message);}
+  }
   function renderHome(){ $("#pageContent").innerHTML='<div class="kicker">A PLACE TO CALL HOME</div><h1 class="section-title">Home installment</h1><p class="section-desc">Pantau riwayat pembayaran cicilan rumah.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">⌂</div>Belum ada catatan cicilan rumah.</div></div></section>'; }
   async function loadCategories(){
     const type=$('input[name="txType"]:checked').value;
