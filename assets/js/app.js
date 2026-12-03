@@ -446,7 +446,7 @@
         if(Number(item.paid_installments||0)>=Number(item.total_installments||180)){toast("Seluruh tenor cicilan sudah tercatat lunas.");return;}
         const {error:recordError}=await db.rpc("record_home_installment_payment",{p_installment_id:item.id,p_installment_amount:installmentAmount,p_principal_amount:principal,p_payment_date:fd.get("payment_date")});
         if(recordError){toast("Gagal mencatat pembayaran: "+recordError.message);return;}
-        toast("Pembayaran, riwayat, sisa pokok, dan progres tenor berhasil diperbarui.");await Promise.all([renderHome(),renderNetWorth()]);
+        toast("Pembayaran, riwayat, sisa pokok, dan progres tenor berhasil diperbarui.");await renderHome();
       });
       document.querySelectorAll("[data-delete-installment]").forEach(btn=>btn.onclick=async()=>{
         if(!await confirmAction("Hapus pinjaman?","Catatan cicilan dan riwayat pembayarannya akan dihapus."))return;
