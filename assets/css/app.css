@@ -400,3 +400,11 @@ body[data-view] .btn:active{transform:scale(.97)}
  .compare-row small{grid-column:1}
  .compare-row em{grid-column:2;grid-row:2}
 }
+
+
+/* Monthly chart: keep every calendar day visible */
+.report-bars-wrap{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));gap:5px;overflow:hidden}
+.report-day{min-width:0;flex:initial}
+.report-bars{min-width:0}
+.report-day small{font-size:8px}
+@media(max-width:720px){.report-bars-wrap{display:flex;overflow-x:auto;gap:5px;padding-bottom:8px}.report-day{flex:0 0 22px;min-width:22px}}
