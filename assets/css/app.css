@@ -89,3 +89,45 @@ body{background:var(--paper)}
 @media(max-width:1050px){.metric-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:720px){.sidebar{width:278px}.main{margin-left:0}.topbar{height:76px}.top-greeting{font-size:17px}.page-content{padding-top:30px}.welcome h1{font-size:37px}.metric{min-height:126px;padding:16px}.sidebar-brand{padding-bottom:38px}}
 @media(max-width:380px){.metric-grid{grid-template-columns:1fr}}
+
+/* OURFUTURE — soft glass / organic rounded surfaces */
+:root{--glass:rgba(255,253,249,.62);--glass-border:rgba(255,255,255,.78);--glass-shadow:0 18px 48px rgba(52,59,102,.075)}
+body{background:radial-gradient(ellipse at 82% 4%,rgba(242,181,155,.18),transparent 32%),radial-gradient(ellipse at 12% 48%,rgba(121,132,184,.09),transparent 35%),#f6f1e9}
+.sidebar{background:rgba(52,59,102,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.12);border-radius:0 30px 30px 0;margin:8px 0 8px 8px;inset:0 auto 0 0;height:calc(100vh - 16px);box-shadow:8px 0 35px rgba(52,59,102,.08)}
+.main{margin-left:266px}
+.topbar{margin:12px 18px 0;border:1px solid rgba(255,255,255,.8);border-radius:28px;background:rgba(255,253,249,.58);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 8px 30px rgba(52,59,102,.045)}
+.page-content{padding-top:34px}
+.metric,.panel,.loading-panel{background:rgba(255,253,249,.66);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.88);border-radius:28px;box-shadow:var(--glass-shadow)}
+.metric{border-radius:25px;padding:23px;transition:transform .25s ease,box-shadow .25s ease}
+.metric:hover,.panel:hover{transform:translateY(-2px);box-shadow:0 22px 55px rgba(52,59,102,.10)}
+.metric.highlight{background:linear-gradient(135deg,rgba(242,181,155,.94),rgba(248,211,193,.82));border-color:rgba(255,255,255,.85);backdrop-filter:blur(20px)}
+.panel{padding:25px}
+.account-row,.transaction-row{border-color:rgba(52,59,102,.08);padding:14px 8px}
+.bank-icon,.transaction-symbol{border-radius:50%;width:42px;height:42px}
+.transaction-symbol.expense{border-radius:50%}
+.nav-item{border-radius:999px;padding:13px 16px}
+.nav-item:hover,.nav-item.active{border-radius:999px;box-shadow:inset 3px 0 #f2b59b,0 6px 18px rgba(17,25,60,.12)}
+.brand-mark{border-radius:50%;box-shadow:0 5px 18px rgba(242,181,155,.18)}
+.btn,.btn-dark,.btn-primary,.btn-small,.btn-light,.btn-danger{border-radius:999px}
+.icon-btn{border-radius:50%}
+.date-pill{border:1px solid rgba(52,59,102,.1);border-radius:999px;padding:10px 15px;background:rgba(255,255,255,.45)}
+.toolbar input,.toolbar select,.modal input,.modal select{border-radius:999px;background:rgba(255,255,255,.72);border-color:rgba(52,59,102,.12);padding:12px 16px}
+.modal-backdrop{background:rgba(35,36,67,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.modal{border-radius:32px;background:rgba(255,253,249,.88);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.9);box-shadow:0 28px 90px rgba(52,59,102,.2)}
+.type-switch{border-radius:999px}
+.type-switch span{border-radius:999px}
+.type-switch input:checked+span{border-radius:999px}
+.empty-icon{border-radius:50%}
+.toast{border-radius:999px;background:rgba(52,59,102,.92);backdrop-filter:blur(18px)}
+.confirm-modal{border-radius:32px}
+.confirm-actions .btn{border-radius:999px}
+.footer{padding-bottom:25px}
+@media(max-width:720px){
+ .sidebar{margin:0;height:100vh;border-radius:0 28px 28px 0}
+ .main{margin-left:0}
+ .topbar{margin:8px 8px 0;border-radius:22px;padding:0 14px}
+ .metric-grid{gap:11px}
+ .metric{border-radius:22px;padding:17px}
+ .panel{border-radius:24px;padding:18px}
+ .modal{border-radius:26px}
+}
