@@ -268,8 +268,13 @@
       $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Saldo dana pernikahan tersinkron otomatis dari Tabungan Bersama.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><div class="goal-summary"><div><span>Total target</span><strong>'+money(totalTarget)+'</strong></div><div><span>Total terkumpul</span><strong>'+money(totalSaved)+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
       $("#newGoalBtn").onclick=()=>{const f=$("#goalCreateForm");f.hidden=!f.hidden;};
       $("#goalCreateForm").onsubmit=saveGoalForm;
-      $("#goalContributionForm").onsubmit=saveContributionForm;
-      document.querySelectorAll(".goal-contribute").forEach(b=>b.onclick=()=>{const f=$("#goalContributionForm");f.elements.goal_id.value=b.dataset.goal;f.hidden=!f.hidden;});
+      const contributionForm=$("#goalContributionForm");
+      if(contributionForm)contributionForm.onsubmit=saveContributionForm;
+      document.querySelectorAll(".goal-contribute").forEach(b=>b.onclick=()=>{
+        const form=$("#goalContributionForm");
+        if(!form){toast("Kontribusi target bersama otomatis mengikuti saldo Tabungan Bersama.");return;}
+        form.elements.goal_id.value=b.dataset.goal;form.hidden=!form.hidden;
+      });
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Wedding Fund belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p></div>';}
   }
   async function saveGoalForm(e){
