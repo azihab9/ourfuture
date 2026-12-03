@@ -260,3 +260,25 @@ body[data-view] .btn:active{transform:scale(.97)}
   .metric{animation-duration:.42s}
   .content-grid>.panel{animation-duration:.45s}
 }
+
+
+/* OURFUTURE — compact header and calmer page typography */
+.topbar{height:74px}
+.top-greeting{font-size:16px;margin-top:3px}
+.crumb{font-size:8px;letter-spacing:1.5px}
+.page-content{padding-top:28px}
+.welcome{margin-bottom:25px}
+.welcome h1{font-size:clamp(29px,3.2vw,40px);letter-spacing:-1.2px;line-height:1.08;margin:7px 0 9px}
+.welcome p{font-size:12px;line-height:1.6}
+.section-title{font-size:26px;letter-spacing:-.6px;line-height:1.15}
+.section-desc{font-size:11px;margin-bottom:19px}
+@media(max-width:720px){
+ .topbar{height:64px}
+ .top-greeting{font-size:14px}
+ .crumb{font-size:7px;letter-spacing:1.2px}
+ .page-content{padding-top:23px}
+ .welcome h1{font-size:30px;letter-spacing:-.9px}
+ .welcome p{font-size:11px}
+ .section-title{font-size:23px}
+ .section-desc{font-size:10px;margin-bottom:16px}
+}
