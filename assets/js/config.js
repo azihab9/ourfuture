@@ -1,7 +1,6 @@
 // OurFuture public browser configuration.
-// Replace these placeholders with the Project URL and anon/publishable key.
-// NEVER put a Supabase service_role or secret key in this file.
+// Only the Supabase publishable/anon key belongs here. Never expose a secret/service_role key.
 window.OURFUTURE_CONFIG = {
-  SUPABASE_URL: "YOUR_SUPABASE_PROJECT_URL",
-  SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY"
+  SUPABASE_URL: "https://bvsdncrinpxxmhovyuwx.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_OAI3Vv36W_6gBNoq6xb8IA_qkobCm9L"
 };
