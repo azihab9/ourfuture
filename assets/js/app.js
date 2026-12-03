@@ -23,6 +23,9 @@
     $("#modalClose").addEventListener("click",closeTransactionModal);
     $("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeTransactionModal();});
     $("#transactionForm").addEventListener("submit",saveTransaction);
+    $("#accountForm").addEventListener("submit",saveAccount);
+    $("#accountModalClose").addEventListener("click",closeAccountModal);
+    $("#accountModalBackdrop").addEventListener("click",e=>{if(e.target.id==="accountModalBackdrop")closeAccountModal();});
     $("#mobileMenu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
     document.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
     document.querySelectorAll('input[name="txType"]').forEach(x=>x.addEventListener("change",loadCategories));
@@ -84,8 +87,37 @@
     return '<div class="transaction-list">'+rows.map(t=>'<div class="transaction-row"><div class="transaction-symbol '+(t.transaction_type==="expense"?"expense":"")+'">'+(t.transaction_type==="income"?"↙":"↗")+'</div><div class="transaction-details"><b>'+esc(t.description|| (t.transaction_type==="income"?"Pemasukan":"Pengeluaran"))+'</b><small>'+esc(t.accounts?.account_name||"Rekening")+' · '+esc(t.transaction_date)+'</small></div><div class="transaction-amount '+(t.transaction_type==="income"?"positive":"negative")+'">'+(t.transaction_type==="income"?"+":"−")+money(t.amount)+'</div></div>').join("")+'</div>';
   }
   function renderAccounts(){
-    const rows=accounts.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>REKENING</th><th>BANK / WALLET</th><th>VISIBILITAS</th><th>SALDO</th></tr></thead><tbody>'+accounts.map(a=>'<tr><td><b>'+esc(a.account_name)+'</b></td><td>'+esc(a.bank_name)+'</td><td><span class="pill">'+(a.visibility==="shared"?"Bersama":"Pribadi")+'</span></td><td><b>'+money(a.current_balance)+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state"><div><div class="empty-icon">▤</div>Belum ada rekening terdaftar.</div></div>';
-    $("#pageContent").innerHTML='<div class="kicker">YOUR MONEY, ORGANIZED</div><h1 class="section-title">Accounts</h1><p class="section-desc">Pantau rekening pribadi dan rekening bersama dalam satu ruang.</p><section class="panel">'+rows+'</section>';
+    const rows=accounts.length?'<div class="table-wrap"><table class="data-table"><thead><tr><th>REKENING</th><th>BANK / WALLET</th><th>VISIBILITAS</th><th>SALDO</th></tr></thead><tbody>'+accounts.map(a=>'<tr><td><b>'+esc(a.account_name)+'</b></td><td>'+esc(a.bank_name)+'</td><td><span class="pill">'+(a.visibility==="shared"?"Bersama":"Pribadi")+'</span></td><td><b>'+money(a.current_balance)+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty-state"><div><div class="empty-icon">▤</div>Belum ada rekening terdaftar.<br>Tambahkan rekening pertama untuk memulai.</div></div>';
+    $("#pageContent").innerHTML='<div class="panel-head"><div><div class="kicker">YOUR MONEY, ORGANIZED</div><h1 class="section-title">Accounts</h1><p class="section-desc">Pantau rekening pribadi dan rekening bersama dalam satu ruang.</p></div><button class="btn btn-dark btn-small" id="addAccountButton">＋ Tambah rekening</button></div><section class="panel">'+rows+'</section>';
+    $("#addAccountButton").onclick=openAccountModal;
+  }
+  function openAccountModal(){
+    $("#accountForm").reset();$("#openingBalance").value="0";$("#accountVisibility").value="private";
+    $("#accountModalBackdrop").hidden=false;
+  }
+  function closeAccountModal(){$("#accountModalBackdrop").hidden=true;}
+  async function saveAccount(e){
+    e.preventDefault();const button=$("#saveAccount");button.disabled=true;button.textContent="Menyimpan…";
+    try{
+      const visibility=$("#accountVisibility").value;
+      const openingBalance=Number($("#openingBalance").value);
+      if(!Number.isFinite(openingBalance)||openingBalance<0)throw new Error("Saldo awal tidak valid.");
+      const payload={
+        household_id:householdId,
+        account_name:$("#accountName").value.trim(),
+        bank_name:$("#bankName").value.trim(),
+        account_type:$("#accountType").value,
+        owner_user_id:visibility==="private"?currentUser.id:null,
+        visibility,
+        opening_balance:openingBalance,
+        is_active:true
+      };
+      if(!payload.account_name||!payload.bank_name)throw new Error("Nama rekening dan bank wajib diisi.");
+      const {error}=await db.from("accounts").insert(payload);
+      if(error)throw error;
+      closeAccountModal();await loadAccounts();navigate("accounts");toast("Rekening berhasil ditambahkan.");
+    }catch(err){toast("Gagal menambahkan rekening: "+err.message);}
+    finally{button.disabled=false;button.textContent="Simpan rekening";}
   }
   function renderTransactions(){
     $("#pageContent").innerHTML='<div class="kicker">EVERY MOVE MATTERS</div><h1 class="section-title">Transactions</h1><p class="section-desc">Catatan pemasukan dan pengeluaran dari rekening yang dapat kamu akses.</p><section class="panel"><div class="panel-head"><div><h2>Riwayat transaksi</h2><div class="panel-sub">30 transaksi terbaru</div></div><button class="btn btn-dark btn-small" id="txAdd">＋ Tambah</button></div>'+transactionRows(transactions)+'</section>';
