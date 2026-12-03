@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a19">
+  <meta name="description" content="OurFuture — Shared financial planning for your next chapter.">
+  <title>OurFuture — Financial Space</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/app.css?v=1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="assets/js/app.js?v=1"></script>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand"><span class="brand-mark">of</span><span>ourfuture<span class="brand-dot">.</span></span></div>
+      <div class="eyebrow">A BETTER PLAN, TOGETHER</div>
+      <h1>Your next chapter<br><em>starts here.</em></h1>
+      <p class="muted">Ruang pribadi untuk mengelola uang, merencanakan masa depan, dan membangun tujuan bersama.</p>
+      <form id="loginForm">
+        <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="nama@email.com" required>
+        <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+        <button class="btn btn-primary" type="submit" id="loginButton">Masuk ke OurFuture</button>
+      </form>
+      <p class="auth-hint" id="authMessage">Gunakan akun yang sudah terdaftar di OurFuture.</p>
+    </div>
+    <div class="auth-decoration"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="auth-note">Build a life<br>you both love.</div></div>
+  </div>
+
+  <div id="appShell" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand sidebar-brand" href="#"><span class="brand-mark">of</span><span>ourfuture<span class="brand-dot">.</span></span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-view="accounts"><span>▤</span> Accounts</button>
+        <button class="nav-item" data-view="transactions"><span>↕</span> Transactions</button>
+        <button class="nav-item" data-view="goals"><span>✳</span> Wedding fund</button>
+        <button class="nav-item" data-view="home"><span>⌂</span> Home installment</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-icon">◇</span><div><b>Private by design</b><small>Personal accounts stay personal.</small></div></div>
+        <div class="profile-row"><span class="avatar" id="avatar">O</span><div class="profile-meta"><b id="profileName">OurFuture member</b><small id="profileEmail">Signed in</small></div><button class="icon-btn" id="logoutButton" title="Keluar">↗</button></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu icon-btn" id="mobileMenu" aria-label="Buka menu">☰</button>
+        <div><div class="crumb">OURFUTURE <span>/</span> <b id="pageLabel">Overview</b></div><div class="top-greeting" id="greeting">Your financial space</div></div>
+        <div class="top-actions"><span class="date-pill" id="todayLabel"></span><button class="btn btn-dark btn-small" id="quickAdd">＋ Add transaction</button></div>
+      </header>
+      <section id="pageContent" class="page-content">
+        <div class="loading-panel">Menyiapkan ruang keuanganmu…</div>
+      </section>
+      <footer class="footer">OURFUTURE <span>·</span> Small steps, shared dreams.</footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><div><div class="eyebrow">NEW ENTRY</div><h2 id="modalTitle">Add transaction</h2></div><button class="icon-btn" id="modalClose" aria-label="Tutup">×</button></div>
+      <form id="transactionForm">
+        <div class="type-switch"><label><input type="radio" name="txType" value="expense" checked><span>Pengeluaran</span></label><label><input type="radio" name="txType" value="income"><span>Pemasukan</span></label></div>
+        <label for="txAccount">Rekening</label><select id="txAccount" required></select>
+        <label for="txAmount">Nominal</label><div class="amount-input"><span>Rp</span><input id="txAmount" type="number" min="1" step="1" placeholder="0" required></div>
+        <label for="txCategory">Kategori</label><select id="txCategory"><option value="">Tanpa kategori</option></select>
+        <label for="txDate">Tanggal</label><input id="txDate" type="date" required>
+        <label for="txDescription">Catatan</label><input id="txDescription" type="text" maxlength="160" placeholder="Contoh: Belanja bulanan">
+        <button class="btn btn-primary" type="submit" id="saveTransaction">Simpan transaksi</button>
+      </form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
