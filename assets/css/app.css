@@ -503,3 +503,23 @@ body[data-view] .btn:active{transform:scale(.97)}
  .home-installment-add-panel{padding:14px}
  .home-installment-add-panel .budget-form{grid-template-columns:1fr}
 }
+
+/* Home installment: single-loan layout with a clean payment form */
+.home-installment-add-panel{max-width:900px;margin:0 0 18px}
+.home-installment-list{display:block;max-width:900px}
+.home-installment-list .budget-card{width:100%;padding:24px 26px}
+.home-installment-list .installment-progress{margin:18px 0 14px}
+.home-installment-list .installment-progress .compare-row{margin-bottom:9px}
+.home-installment-list .installment-payment-form{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px 14px;padding:17px;margin:12px 0 10px;
+  border:1px solid #eee7df;border-radius:17px;background:rgba(255,255,255,.72);
+}
+.home-installment-list .installment-payment-form label{min-width:0}
+.home-installment-list .installment-payment-form input{min-width:0}
+.home-installment-list .installment-payment-form button{grid-column:1/-1;justify-self:start;min-width:210px}
+@media(max-width:720px){
+ .home-installment-list .budget-card{padding:17px}
+ .home-installment-list .installment-payment-form{grid-template-columns:1fr;padding:13px}
+ .home-installment-list .installment-payment-form button{grid-column:auto;width:100%}
+}
