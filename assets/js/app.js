@@ -71,8 +71,8 @@
     $("#pageLabel").textContent=titles[view]||"Overview";
     if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
   }
-  const total = accounts.reduce((s,a)=>s+Number(a.current_balance||0),0);
   function renderOverview(){
+    const total = accounts.reduce((s,a)=>s+Number(a.current_balance||0),0);
     const income=transactions.filter(t=>t.transaction_type==="income").reduce((s,t)=>s+Number(t.amount),0);
     const expense=transactions.filter(t=>t.transaction_type==="expense").reduce((s,t)=>s+Number(t.amount),0);
     const accountHtml=accounts.length?accounts.slice(0,5).map(a=>'<div class="account-row"><div class="bank-icon">'+esc((a.bank_name||"OF").slice(0,2).toUpperCase())+'</div><div class="account-info"><b>'+esc(a.account_name)+'</b><small>'+esc(a.bank_name)+' · '+(a.visibility==="shared"?"Bersama":"Pribadi")+'</small></div><div class="account-balance">'+money(a.current_balance)+'</div></div>').join(""):'<div class="empty-state"><div><div class="empty-icon">▤</div>Belum ada rekening.<br>Tambahkan rekening pertama untuk memulai.</div></div>';
