@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js?v=2"></script>
-  <script defer src="assets/js/app.js?v=2"></script>
+  <script defer src="assets/js/app.js?v=3"></script>
 </head>
 <body>
   <div id="authScreen" class="auth-screen">
@@ -67,6 +67,19 @@
         <label for="txDate">Tanggal</label><input id="txDate" type="date" required>
         <label for="txDescription">Catatan</label><input id="txDescription" type="text" maxlength="160" placeholder="Contoh: Belanja bulanan">
         <button class="btn btn-primary" type="submit" id="saveTransaction">Simpan transaksi</button>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="accountModalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+      <div class="modal-head"><div><div class="eyebrow">NEW ACCOUNT</div><h2 id="accountModalTitle">Tambah rekening</h2></div><button class="icon-btn" id="accountModalClose" aria-label="Tutup">×</button></div>
+      <form id="accountForm">
+        <label for="accountName">Nama rekening</label><input id="accountName" type="text" maxlength="80" placeholder="Contoh: Tabungan CIMB" required>
+        <label for="bankName">Bank / dompet digital</label><input id="bankName" type="text" maxlength="60" placeholder="Contoh: CIMB Niaga, BCA, DANA" required>
+        <label for="accountType">Jenis rekening</label><select id="accountType" required><option value="bank">Rekening bank</option><option value="ewallet">E-wallet</option><option value="cash">Tunai</option></select>
+        <label for="accountVisibility">Akses rekening</label><select id="accountVisibility" required><option value="private">Pribadi — hanya akun saya</option><option value="shared">Bersama — terlihat oleh anggota workspace</option></select>
+        <label for="openingBalance">Saldo awal (Rp)</label><input id="openingBalance" type="number" min="0" step="1" value="0" required>
+        <button class="btn btn-primary" type="submit" id="saveAccount">Simpan rekening</button>
       </form>
     </section>
   </div>
