@@ -355,3 +355,48 @@ body[data-view] .btn:active{transform:scale(.97)}
  .goal-foot{margin:7px 0 16px}
  .goal-card>.btn{min-width:0}
 }
+
+
+/* Monthly financial report */
+.report-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:20px}
+.report-heading .section-desc{margin-bottom:0}
+.report-period{display:grid;gap:6px;font-size:10px;font-weight:700;color:#716d78}
+.report-period input{border:1px solid rgba(255,255,255,.9);border-radius:14px;padding:10px 13px;background:rgba(255,253,249,.82);color:#343b66;font:inherit}
+.report-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:17px}
+.report-card{padding:20px 21px;border-radius:23px;border:1px solid rgba(255,255,255,.94);background:rgba(255,253,249,.84);box-shadow:var(--glass-shadow);min-width:0}
+.report-card span,.report-card strong,.report-card small{display:block}
+.report-card span{font-size:10px;color:#716d78}
+.report-card strong{font:700 clamp(18px,2vw,25px) "Space Grotesk",sans-serif;color:#30385f;margin:12px 0 8px;overflow-wrap:anywhere}
+.report-card small{font-size:9px;color:#77727d}
+.income-card{background:rgba(239,247,237,.9)}
+.expense-card{background:rgba(250,239,234,.9)}
+.net-card{background:rgba(239,240,249,.9)}
+.report-chart,.report-compare{margin-top:15px}
+.report-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:9px;color:#716d78}
+.report-legend span{display:flex;align-items:center;gap:5px}
+.report-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.legend-income{background:#658b70}.legend-expense{background:#c27e68}
+.report-bars-wrap{height:180px;display:flex;align-items:stretch;gap:4px;overflow-x:auto;padding:10px 2px 0}
+.report-day{min-width:13px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px}
+.report-bars{height:145px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid #e9dfd4}
+.report-bars i{display:block;width:min(42%,10px);min-height:2px;border-radius:4px 4px 0 0}
+.income-bar{background:#789b7b}.expense-bar{background:#d39a85}
+.report-day small{font-size:8px;color:#8d8790}
+.compare-row{display:grid;grid-template-columns:1fr 1.2fr auto auto;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #eee6e0;font-size:11px}
+.compare-row:last-child{border-bottom:0}
+.compare-row span{color:#716d78}
+.compare-row b{color:#30385f}
+.compare-row small{color:#557f65;font-size:9px}
+.compare-row em{font-style:normal;color:#918b94;font-size:9px;text-align:right}
+.report-loading{padding:22px;color:#716d78;font-size:11px}
+@media(max-width:720px){
+ .report-heading{align-items:flex-start;flex-direction:column}
+ .report-cards{grid-template-columns:1fr;gap:9px}
+ .report-card{padding:15px 17px;border-radius:18px}
+ .report-card strong{margin:7px 0 5px;font-size:21px}
+ .report-bars-wrap{height:155px;gap:3px}
+ .report-bars{height:120px}
+ .compare-row{grid-template-columns:1fr auto;gap:5px 10px}
+ .compare-row small{grid-column:1}
+ .compare-row em{grid-column:2;grid-row:2}
+}
