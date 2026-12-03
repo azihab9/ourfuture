@@ -560,20 +560,22 @@ body[data-view] .btn:active{transform:scale(.97)}
 .home-installment-list .installment-history .data-table th,
 .home-installment-list .installment-history .data-table td{padding:10px 9px;font-size:10px}
 
-/* Mobile logout — quiet icon control matching the glass header */
+/* Mobile logout — understated pill integrated with the topbar */
 .mobile-logout{display:none}
 @media(max-width:720px){
  .top-actions{display:flex;align-items:center;gap:8px}
  .mobile-logout{
-   display:inline-grid;place-items:center;flex:0 0 36px;width:36px;height:36px;
-   padding:0;border:1px solid rgba(52,59,102,.13);border-radius:50%;
-   background:rgba(255,253,249,.58);color:#343b66;
-   box-shadow:0 3px 12px rgba(52,59,102,.06);
-   font-size:19px;line-height:1
+   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+   min-width:76px;height:38px;padding:0 16px;
+   border:1px solid rgba(52,59,102,.10);border-radius:14px;
+   background:rgba(255,255,255,.48);color:#777a83;
+   font-size:12px;font-weight:500;letter-spacing:0;
+   box-shadow:0 1px 4px rgba(52,59,102,.025);
+   transition:background .18s,border-color .18s
  }
- .mobile-logout:active{transform:scale(.94);background:rgba(242,181,155,.3)}
+ .mobile-logout:active{background:rgba(255,255,255,.78);border-color:rgba(52,59,102,.18)}
 }
 @media(max-width:390px){
  .top-actions{gap:6px}
- .mobile-logout{flex-basis:34px;width:34px;height:34px}
+ .mobile-logout{min-width:68px;height:36px;padding:0 13px;font-size:11px}
 }
