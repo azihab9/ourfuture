@@ -523,3 +523,29 @@ body[data-view] .btn:active{transform:scale(.97)}
  .home-installment-list .installment-payment-form{grid-template-columns:1fr;padding:13px}
  .home-installment-list .installment-payment-form button{grid-column:auto;width:100%}
 }
+
+/* Final Home Installment layout: narrow, readable single-loan workspace */
+#pageContent:has(.home-installment-list) .report-cards,
+#pageContent:has(.home-installment-list) .home-installment-add-panel,
+#pageContent:has(.home-installment-list) .home-installment-list{max-width:720px}
+#pageContent:has(.home-installment-list) .report-cards{grid-template-columns:minmax(0,1fr)}
+#pageContent:has(.home-installment-list) .report-card{max-width:430px}
+#pageContent:has(.home-installment-list) .home-installment-add-panel{padding:14px 18px;border-radius:18px}
+#pageContent:has(.home-installment-list) .home-installment-list .budget-card{padding:22px 24px;border-radius:20px}
+#pageContent:has(.home-installment-list) .home-installment-list .compare-row{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0}
+#pageContent:has(.home-installment-list) .home-installment-list .budget-amounts{margin:16px 0}
+#pageContent:has(.home-installment-list) .home-installment-list .installment-progress{margin:16px 0}
+#pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form{
+  grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;
+  padding:14px;margin:14px 0 8px;gap:10px;
+}
+#pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form button{
+  grid-column:1/-1;width:auto;min-width:0;justify-self:stretch
+}
+#pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form input{padding:10px 9px;font-size:11px}
+@media(max-width:720px){
+ #pageContent:has(.home-installment-list) .report-card{max-width:none}
+ #pageContent:has(.home-installment-list) .home-installment-list .budget-card{padding:17px}
+ #pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form{grid-template-columns:1fr}
+ #pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form button{grid-column:auto;width:100%}
+}
