@@ -487,3 +487,7 @@ body[data-view] .btn:active{transform:scale(.97)}
  .sidebar .nav-item{flex-basis:62px;min-width:62px;font-size:7px;min-height:49px}
  .sidebar .nav-item span{font-size:17px}
 }
+
+
+/* Wedding fund source account indicator */
+.goal-source-label{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:999px;background:rgba(85,127,101,.10);color:#557f65;font-size:10px;font-weight:700}
