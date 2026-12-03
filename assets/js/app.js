@@ -102,11 +102,22 @@
       const {data:authData,error:authError}=await db.auth.getUser();
       if(authError)throw authError;
       const authUser=authData.user;
+      if(!authUser)throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
+      const {data:membership,error:membershipError}=await db
+        .from("household_members")
+        .select("household_id,role")
+        .eq("user_id",authUser.id)
+        .limit(1)
+        .maybeSingle();
+      if(membershipError)throw new Error("Gagal memeriksa household: "+membershipError.message);
+      if(!membership?.household_id)throw new Error("Akun ini belum memiliki household aktif di household_members.");
+      householdId=membership.household_id;
+      currentUser=authUser;
       const visibility=$("#accountVisibility").value;
       const openingBalance=Number($("#openingBalance").value);
       if(!Number.isFinite(openingBalance)||openingBalance<0)throw new Error("Saldo awal tidak valid.");
       const payload={
-        household_id:householdId,
+        household_id:membership.household_id,
         account_name:$("#accountName").value.trim(),
         bank_name:$("#bankName").value.trim(),
         account_type:$("#accountType").value,
