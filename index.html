@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="assets/css/app.css?v=2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js?v=2"></script>
-  <script defer src="assets/js/app.js?v=9"></script>
+  <script defer src="assets/js/app.js?v=10"></script>
 </head>
 <body>
   <div id="authScreen" class="auth-screen">
@@ -96,6 +96,19 @@
         <button class="btn btn-primary" type="submit" id="saveAccount">Simpan rekening</button>
         <pre id="accountDiagnostic" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 monospace;color:#9b3d2e;background:#fff1ed;border:1px solid #f0c8bd;border-radius:10px;padding:12px;margin-top:12px"></pre>
       </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop confirm-backdrop" id="confirmModalBackdrop" hidden>
+    <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon">!</div>
+      <div class="eyebrow">OURFUTURE CONFIRMATION</div>
+      <h2 id="confirmTitle">Konfirmasi</h2>
+      <p id="confirmMessage">Yakin ingin melanjutkan?</p>
+      <div class="confirm-actions">
+        <button class="btn btn-light" type="button" id="confirmCancel">Batal</button>
+        <button class="btn btn-danger" type="button" id="confirmAccept">Ya, Hapus</button>
+      </div>
     </section>
   </div>
   <div class="toast" id="toast" role="status"></div>
