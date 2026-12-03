@@ -442,3 +442,23 @@ body[data-view] .btn:active{transform:scale(.97)}
  .budget-card{padding:18px;border-radius:20px}
  .budget-form{grid-template-columns:1fr;padding:15px}
 }
+
+
+/* Sidebar layout — keep every menu and account controls inside the rail */
+@media(min-width:721px){
+ .sidebar{overflow:hidden;min-height:0;padding-top:25px;padding-bottom:16px}
+ .sidebar-brand{padding-bottom:25px;flex:0 0 auto}
+ .sidebar>.side-label{flex:0 0 auto;padding-bottom:9px}
+ .sidebar>.nav{
+   display:flex;flex-direction:column;flex:1 1 auto;min-height:0;
+   overflow-y:auto;overscroll-behavior:contain;align-content:flex-start;
+   gap:3px;padding:0 2px 8px;scrollbar-width:thin;
+   scrollbar-color:rgba(255,255,255,.22) transparent
+ }
+ .sidebar>.nav::-webkit-scrollbar{width:4px}
+ .sidebar>.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:8px}
+ .sidebar>.nav-item{flex:0 0 auto;padding:11px 14px;min-height:43px}
+ .sidebar-bottom{flex:0 0 auto;margin-top:10px}
+ .privacy-note{margin-bottom:10px;padding:11px 12px}
+ .profile-row{padding-top:12px}
+}
