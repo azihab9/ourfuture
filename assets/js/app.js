@@ -71,7 +71,9 @@
       if(error)throw error;if(!data){renderSetupNeeded();return;}
       householdId=data.household_id;
       await Promise.all([loadAccounts(),loadTransactions(),loadMemberNames(),loadTransfers(),loadGoals()]);
-      navigate("overview");
+      const allowedViews=["overview","accounts","transactions","transfers","goals","home","reports","budget"];
+      const savedView=location.hash.replace(/^#/,"");
+      navigate(allowedViews.includes(savedView)?savedView:"overview");
     }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Belum dapat memuat workspace</h2><p class="muted">'+esc(err.message)+'</p><p class="muted">Periksa apakah workspace dan keanggotaan sudah dibuat, serta kebijakan RLS aktif.</p></div>';}
   }
   function renderSetupNeeded(){
@@ -103,6 +105,7 @@
       $("#pageLabel").textContent=titles[view]||"Overview";
       if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();else if(view==="budget")renderMonthlyBudget();
     };
+    if(location.hash!=="#"+view)history.replaceState(null,"","#"+view);
     if(document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       document.startViewTransition(paint);
     }else paint();
@@ -246,10 +249,10 @@
   async function renderGoals(){
     $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Mengambil saldo otomatis dari akun Tabungan Bersama.</p><div class="report-loading panel">Memuat saldo Tabungan Bersama…</div>';
     try{
-      const {data:accountRows,error:accountError}=await db.from("account_balances").select("account_id,account_name,visibility,current_balance").eq("household_id",householdId).eq("account_name","Tabungan Bersama").eq("visibility","shared");
+      const {data:accountRows,error:accountError}=await db.from("account_balances").select("account_id,account_name,visibility,current_balance").eq("household_id",householdId).eq("visibility","shared");
       if(accountError)throw accountError;
-      const weddingAccount=(accountRows||[])[0];
-      if(!weddingAccount)throw new Error('Akun bersama bernama "Tabungan Bersama" tidak ditemukan. Pastikan nama akun dan visibilitasnya Shared.');
+      const weddingAccount=(accountRows||[]).find(a=>String(a.account_name||"").trim().toLocaleLowerCase("id-ID")==="tabungan bersama");
+      if(!weddingAccount)throw new Error('Akun "Tabungan Bersama" tidak ditemukan pada daftar rekening bersama. Rekening bersama yang terbaca: '+((accountRows||[]).map(a=>'"'+a.account_name+'"').join(", ")||"tidak ada")+'. Periksa nama dan visibilitas akun di menu Accounts.');
       const weddingBalance=Number(weddingAccount.current_balance||0);
       const sharedGoals=goals.filter(g=>g.visibility==="shared");
       const cards=goals.map(g=>{
