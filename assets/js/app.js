@@ -31,6 +31,7 @@
     $("#txDate").value=today;
     $("#loginForm").addEventListener("submit",login);
     $("#logoutButton").addEventListener("click",logout);
+    $("#mobileLogoutButton").addEventListener("click",logout);
     $("#quickAdd").addEventListener("click",openTransactionModal);
     $("#modalClose").addEventListener("click",closeTransactionModal);
     $("#modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeTransactionModal();});
