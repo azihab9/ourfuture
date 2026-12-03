@@ -101,7 +101,7 @@
       document.body.dataset.view=view;
       const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
       $("#pageLabel").textContent=titles[view]||"Overview";
-      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();
+      if(view==="overview")renderOverview();else if(view==="accounts")renderAccounts();else if(view==="transactions")renderTransactions();else if(view==="transfers")renderTransfers();else if(view==="goals")renderGoals();else if(view==="home")renderHome();else if(view==="reports")renderMonthlyReport();
     };
     if(document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
       document.startViewTransition(paint);
@@ -272,6 +272,30 @@
   async function createContribution(payload){
     try{const {error}=await db.from("goal_contributions").insert(payload);if(error)throw error;await loadGoals();renderGoals();toast("Kontribusi berhasil dicatat.");}
     catch(err){toast("Gagal mencatat kontribusi: "+err.message);}
+  }
+  async function renderMonthlyReport(selectedMonth){
+    const month=selectedMonth||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}).slice(0,7);
+    const [year,mon]=month.split("-").map(Number);
+    const start=new Date(Date.UTC(year,mon-1,1)).toISOString().slice(0,10);
+    const prevStart=new Date(Date.UTC(year,mon-2,1)).toISOString().slice(0,10);
+    const end=new Date(Date.UTC(year,mon,1)).toISOString().slice(0,10);
+    const label=new Date(year,mon-1,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+    $("#pageContent").innerHTML='<div class="kicker">YOUR MONEY, IN PERSPECTIVE</div><div class="report-heading"><div><h1 class="section-title">Monthly Report</h1><p class="section-desc">Ringkasan arus kas dan perbandingan dengan bulan sebelumnya.</p></div><label class="report-period">Pilih bulan<input id="reportMonth" type="month" value="'+month+'"></label></div><div class="report-loading panel">Memuat laporan '+esc(label)+'…</div>';
+    $("#reportMonth").onchange=e=>renderMonthlyReport(e.target.value);
+    try{
+      const {data,error}=await db.from("transactions").select("id,transaction_type,amount,transaction_date").eq("household_id",householdId).gte("transaction_date",prevStart).lt("transaction_date",end).order("transaction_date",{ascending:true});
+      if(error)throw error;
+      const rows=data||[],current=rows.filter(t=>t.transaction_date>=start&&t.transaction_date<end),previous=rows.filter(t=>t.transaction_date>=prevStart&&t.transaction_date<start);
+      const sum=(arr,type)=>arr.filter(t=>t.transaction_type===type).reduce((n,t)=>n+Number(t.amount||0),0);
+      const income=sum(current,"income"),expense=sum(current,"expense"),net=income-expense,prevIncome=sum(previous,"income"),prevExpense=sum(previous,"expense"),prevNet=prevIncome-prevExpense;
+      const delta=(now,before)=>before===0?(now===0?"—":"Baru tercatat"):(now-before>0?"+":"")+((now-before)/Math.abs(before)*100).toFixed(1)+"%";
+      const days=new Date(year,mon,0).getDate(),daily=Array.from({length:days},(_,i)=>({day:i+1,income:0,expense:0}));
+      current.forEach(t=>{const d=Number(t.transaction_date.slice(8,10))-1;if(daily[d])daily[d][t.transaction_type]+=Number(t.amount||0);});
+      const max=Math.max(1,...daily.flatMap(d=>[d.income,d.expense]));
+      const bars=daily.filter(d=>d.income||d.expense).map(d=>'<div class="report-day"><div class="report-bars"><i class="income-bar" style="height:'+Math.max(2,d.income/max*100)+'%" title="Pemasukan '+money(d.income)+'"></i><i class="expense-bar" style="height:'+Math.max(2,d.expense/max*100)+'%" title="Pengeluaran '+money(d.expense)+'"></i></div><small>'+d.day+'</small></div>').join("");
+      $("#pageContent").innerHTML='<div class="kicker">YOUR MONEY, IN PERSPECTIVE</div><div class="report-heading"><div><h1 class="section-title">Monthly Report</h1><p class="section-desc">Ringkasan arus kas dan perbandingan dengan bulan sebelumnya.</p></div><label class="report-period">Pilih bulan<input id="reportMonth" type="month" value="'+month+'"></label></div><div class="report-cards"><article class="report-card income-card"><span>Total pemasukan</span><strong>'+money(income)+'</strong><small>Perubahan: '+delta(income,prevIncome)+' dari bulan lalu</small></article><article class="report-card expense-card"><span>Total pengeluaran</span><strong>'+money(expense)+'</strong><small>Perubahan: '+delta(expense,prevExpense)+' dari bulan lalu</small></article><article class="report-card net-card"><span>Selisih bersih</span><strong>'+money(net)+'</strong><small>Bulan lalu: '+money(prevNet)+'</small></article></div><section class="panel report-chart"><div class="panel-head"><div><h2>Aktivitas harian</h2><div class="panel-sub">'+esc(label)+' · '+current.length+' transaksi</div></div><div class="report-legend"><span><i class="legend-income"></i> Pemasukan</span><span><i class="legend-expense"></i> Pengeluaran</span></div></div>'+(bars?'<div class="report-bars-wrap">'+bars+'</div>':'<div class="empty-state">Belum ada transaksi pada bulan ini.</div>')+'</section><section class="panel report-compare"><div class="panel-head"><div><h2>Perbandingan bulanan</h2><div class="panel-sub">Dibandingkan dengan '+new Date(year,mon-2,1).toLocaleDateString("id-ID",{month:"long",year:"numeric"})+'</div></div></div><div class="compare-row"><span>Pemasukan</span><b>'+money(income)+'</b><small>'+delta(income,prevIncome)+'</small><em>'+money(prevIncome)+'</em></div><div class="compare-row"><span>Pengeluaran</span><b>'+money(expense)+'</b><small>'+delta(expense,prevExpense)+'</small><em>'+money(prevExpense)+'</em></div><div class="compare-row"><span>Selisih bersih</span><b>'+money(net)+'</b><small>'+delta(net,prevNet)+'</small><em>'+money(prevNet)+'</em></div></section>';
+      $("#reportMonth").onchange=e=>renderMonthlyReport(e.target.value);
+    }catch(err){$("#pageContent").innerHTML='<div class="panel"><h2>Laporan belum dapat dimuat</h2><p class="section-desc">'+esc(err.message)+'</p></div>';}
   }
   function renderHome(){ $("#pageContent").innerHTML='<div class="kicker">A PLACE TO CALL HOME</div><h1 class="section-title">Home installment</h1><p class="section-desc">Pantau riwayat pembayaran cicilan rumah.</p><section class="panel"><div class="empty-state"><div><div class="empty-icon">⌂</div>Belum ada catatan cicilan rumah.</div></div></section>'; }
   async function loadCategories(){
