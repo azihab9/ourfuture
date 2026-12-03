@@ -549,3 +549,13 @@ body[data-view] .btn:active{transform:scale(.97)}
  #pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form{grid-template-columns:1fr}
  #pageContent:has(.home-installment-list) .home-installment-list .installment-payment-form button{grid-column:auto;width:100%}
 }
+
+/* KPR payment history */
+.home-installment-list .installment-history{margin:16px 0 12px;padding:15px 16px;border:1px solid #eee7df;border-radius:16px;background:rgba(255,255,255,.62)}
+.home-installment-list .installment-history .panel-head{margin-bottom:10px}
+.home-installment-list .installment-history h3{font-size:14px;margin:0}
+.home-installment-list .installment-history .panel-sub{font-size:10px}
+.home-installment-list .installment-history .table-wrap{overflow-x:auto}
+.home-installment-list .installment-history .data-table{min-width:440px}
+.home-installment-list .installment-history .data-table th,
+.home-installment-list .installment-history .data-table td{padding:10px 9px;font-size:10px}
