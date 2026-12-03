@@ -248,6 +248,29 @@
     const result=await db.from("goal_contributions").select("id,goal_id,amount,contribution_date,note,created_by,created_at").in("goal_id",ids).order("contribution_date",{ascending:false});
     if(result.error)throw result.error;goalContributions=result.data||[];
   }
+
+  async function loadGoldAsset(){
+    const {data,error}=await db.from("gold_assets").select("id,grams,buyback_price_per_gram,price_updated_at,updated_at").eq("household_id",householdId).maybeSingle();
+    if(error)throw error;
+    if(data)return data;
+    const {data:created,error:createError}=await db.from("gold_assets").insert({household_id:householdId,grams:6.0863,buyback_price_per_gram:0,updated_by:currentUser.id}).select("id,grams,buyback_price_per_gram,price_updated_at,updated_at").single();
+    if(createError)throw createError;
+    return created;
+  }
+  async function saveGoldAsset(e){
+    e.preventDefault();
+    const form=e.currentTarget,button=form.querySelector('button[type="submit"]');
+    const grams=Number(form.elements.grams.value),price=Number(form.elements.buyback_price_per_gram.value);
+    if(!Number.isFinite(grams)||grams<0||!Number.isFinite(price)||price<0){toast("Gram dan harga buyback harus berupa angka valid.");return;}
+    button.disabled=true;button.textContent="Menyimpan…";
+    try{
+      const payload={household_id:householdId,grams,buyback_price_per_gram:price,price_updated_at:price>0?new Date().toISOString():null,updated_by:currentUser.id,updated_at:new Date().toISOString()};
+      const {error}=await db.from("gold_assets").upsert(payload,{onConflict:"household_id"});
+      if(error)throw error;
+      toast("Saldo emas berhasil diperbarui.");await renderGoals();
+    }catch(err){toast("Gagal menyimpan saldo emas: "+err.message);}
+    finally{button.disabled=false;button.textContent="Simpan saldo emas";}
+  }
   async function renderGoals(){
     $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Mengambil saldo otomatis dari akun Tabungan Bersama.</p><div class="report-loading panel">Memuat saldo Tabungan Bersama…</div>';
     try{
@@ -258,8 +281,10 @@
       const cimbAccounts=isAzizul?accounts.filter(a=>a.visibility==="private"&&(" "+String(a.account_name||"")+" "+String(a.bank_name||"")).toLocaleLowerCase("id-ID").includes("cimb")):[];
       if(isAzizul&&!cimbAccounts.length)throw new Error('Rekening CIMB pribadi Azizul tidak ditemukan pada daftar Accounts. Pastikan rekening CIMB tercatat sebagai rekening pribadi dan nama bank atau rekening memuat kata "CIMB".');
       const cimbBalance=cimbAccounts.reduce((sum,a)=>sum+Number(a.current_balance||0),0);
-      const weddingBalance=sharedBalance+cimbBalance;
-      const weddingSource=isAzizul?'Tabungan Bersama + CIMB Azizul Hakim Batubara':'Tabungan Bersama';
+      const gold=await loadGoldAsset();
+      const goldGrams=Number(gold.grams||0),goldPrice=Number(gold.buyback_price_per_gram||0),goldValue=goldGrams*goldPrice;
+      const weddingBalance=sharedBalance+cimbBalance+goldValue;
+      const weddingSource=isAzizul?'Tabungan Bersama + CIMB Azizul Hakim Batubara + Emas':'Tabungan Bersama + Emas';
       const sharedGoals=goals.filter(g=>g.visibility==="shared");
       const cards=goals.map(g=>{
         const isShared=g.visibility==="shared",items=goalContributions.filter(x=>x.goal_id===g.id);
@@ -271,7 +296,9 @@
       }).join("");
       const totalTarget=goals.reduce((sum,g)=>sum+Number(g.target_amount||0),0);
       const totalSaved=sharedGoals.length?weddingBalance:goalContributions.reduce((sum,x)=>sum+Number(x.amount||0),0);
-      $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Saldo dana pernikahan mengikuti '+esc(weddingSource)+'.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><div class="goal-summary"><div><span>Total target</span><strong>'+money(totalTarget)+'</strong></div><div><span>Total terkumpul</span><strong>'+money(totalSaved)+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
+      const goldUpdated=gold.price_updated_at?new Date(gold.price_updated_at).toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"}):"Belum diatur";
+      $("#pageContent").innerHTML='<div class="kicker">THE DREAM WE ARE BUILDING</div><div class="goal-heading"><div><h1 class="section-title">Wedding fund</h1><p class="section-desc">Saldo dana pernikahan mengikuti '+esc(weddingSource)+'.</p></div><button class="btn btn-dark btn-small" id="newGoalBtn">＋ Buat target</button></div><form id="goalCreateForm" class="goal-form" hidden><label>Nama target<input name="name" maxlength="100" placeholder="Contoh: Dana pernikahan" required></label><label>Nominal target (Rp)<input name="target_amount" type="number" min="1" step="1" required></label><label>Tanggal target<input name="target_date" type="date"></label><label>Visibilitas<select name="visibility"><option value="shared">Bersama</option><option value="private">Pribadi</option></select></label><button class="btn btn-dark btn-small" type="submit">Simpan target</button></form><section class="panel gold-asset-panel"><div class="panel-head"><div><h2>Tabungan emas Tring</h2><div class="panel-sub">Nilai dihitung memakai harga buyback per gram</div></div><span class="pill">Aset bersama</span></div><div class="goal-summary"><div><span>Jumlah emas</span><strong>'+goldGrams.toLocaleString("id-ID",{minimumFractionDigits:4,maximumFractionDigits:4})+' gr</strong></div><div><span>Harga buyback / gram</span><strong>'+(goldPrice?money(goldPrice):"Belum diatur")+'</strong></div><div><span>Estimasi nilai emas</span><strong>'+money(goldValue)+'</strong></div></div><p class="panel-sub">Terakhir diperbarui: '+esc(goldUpdated)+'. Harga belum tersinkron otomatis dengan Tring; masukkan harga buyback resmi terbaru.</p><form id="goldAssetForm" class="goal-form"><label>Jumlah emas (gram)<input name="grams" type="number" min="0" step="0.0001" value="'+goldGrams+'" required></label><label>Harga buyback per gram (Rp)<input name="buyback_price_per_gram" type="number" min="0" step="1" value="'+(goldPrice||"")+'" placeholder="Masukkan harga Tring hari ini" required></label><button class="btn btn-dark btn-small" type="submit">Simpan saldo emas</button></form></section><div class="goal-summary"><div><span>Total target</span><strong>'+money(totalTarget)+'</strong></div><div><span>Total terkumpul</span><strong>'+money(totalSaved)+'</strong></div><div><span>Target aktif</span><strong>'+goals.filter(g=>g.status==="active").length+'</strong></div></div><div class="goal-grid">'+(cards||'<section class="panel goal-empty"><div class="empty-icon">✳</div><b>Belum ada target tabungan</b><p>Buat target pertama untuk mulai memantau dana pernikahan kalian.</p></section>')+'</div>';
+      const goldForm=$("#goldAssetForm");if(goldForm)goldForm.onsubmit=saveGoldAsset;
       $("#newGoalBtn").onclick=()=>{const f=$("#goalCreateForm");f.hidden=!f.hidden;};
       $("#goalCreateForm").onsubmit=saveGoalForm;
       const contributionForm=$("#goalContributionForm");
