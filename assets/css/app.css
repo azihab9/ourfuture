@@ -162,3 +162,26 @@ body{background:radial-gradient(ellipse at 82% 4%,rgba(242,181,155,.18),transpar
   .sidebar .nav-item{font-size:7px;padding:8px 1px}
   .sidebar .nav-item span{font-size:17px}
 }
+
+
+/* Menu-aware ambient backgrounds — subtle changes as the journal section changes */
+body{transition:background .45s ease}
+body[data-view="overview"]{background:radial-gradient(ellipse at 82% 3%,rgba(242,181,155,.24),transparent 34%),radial-gradient(ellipse at 12% 52%,rgba(121,132,184,.12),transparent 38%),#f6f1e9}
+body[data-view="accounts"]{background:radial-gradient(ellipse at 88% 5%,rgba(130,170,151,.23),transparent 35%),radial-gradient(ellipse at 10% 58%,rgba(193,216,197,.25),transparent 38%),#eff4ed}
+body[data-view="transactions"]{background:radial-gradient(ellipse at 84% 4%,rgba(242,181,155,.22),transparent 34%),radial-gradient(ellipse at 8% 60%,rgba(222,169,151,.16),transparent 39%),#f7eee9}
+body[data-view="transfers"]{background:radial-gradient(ellipse at 84% 3%,rgba(144,157,207,.25),transparent 35%),radial-gradient(ellipse at 12% 60%,rgba(191,199,231,.24),transparent 40%),#eff0f8}
+body[data-view="goals"]{background:radial-gradient(ellipse at 84% 3%,rgba(239,180,197,.28),transparent 35%),radial-gradient(ellipse at 10% 58%,rgba(246,215,207,.3),transparent 40%),#f8eff2}
+body[data-view="home"]{background:radial-gradient(ellipse at 84% 3%,rgba(202,183,151,.27),transparent 35%),radial-gradient(ellipse at 10% 58%,rgba(218,205,180,.27),transparent 40%),#f3f0e8}
+body[data-view] .topbar{transition:background .4s ease,border-color .4s ease}
+body[data-view="accounts"] .topbar{background:rgba(247,252,246,.64)}
+body[data-view="transactions"] .topbar{background:rgba(255,248,244,.64)}
+body[data-view="transfers"] .topbar{background:rgba(247,248,255,.64)}
+body[data-view="goals"] .topbar{background:rgba(255,248,251,.64)}
+body[data-view="home"] .topbar{background:rgba(250,248,241,.64)}
+@media(max-width:720px){
+ body[data-view="accounts"]{background:radial-gradient(ellipse at 90% 0%,rgba(130,170,151,.25),transparent 42%),#eff4ed}
+ body[data-view="transactions"]{background:radial-gradient(ellipse at 90% 0%,rgba(242,181,155,.24),transparent 42%),#f7eee9}
+ body[data-view="transfers"]{background:radial-gradient(ellipse at 90% 0%,rgba(144,157,207,.27),transparent 42%),#eff0f8}
+ body[data-view="goals"]{background:radial-gradient(ellipse at 90% 0%,rgba(239,180,197,.3),transparent 42%),#f8eff2}
+ body[data-view="home"]{background:radial-gradient(ellipse at 90% 0%,rgba(202,183,151,.28),transparent 42%),#f3f0e8}
+}
