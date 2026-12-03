@@ -95,7 +95,7 @@
     memberNames=Object.fromEntries((data||[]).map(m=>[m.user_id,m.display_name||"Anggota"]));
   }
   function navigate(view){
-    currentView=view;$("#sidebar").classList.remove("open");
+    currentView=view;document.body.dataset.view=view;$("#sidebar").classList.remove("open");
     document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
     const titles={overview:"Overview",accounts:"Accounts",transactions:"Transactions",transfers:"Transfers",goals:"Wedding fund",home:"Home installment"};
     $("#pageLabel").textContent=titles[view]||"Overview";
